@@ -1,0 +1,8 @@
+{
+    "context_servers": {
+        "scottdriggers-site-preview": {
+            "command": "/bin/zsh",
+            "args": ["-lc", "exec node scripts/zed/preview.mjs mcp"]
+        }
+    }
+}

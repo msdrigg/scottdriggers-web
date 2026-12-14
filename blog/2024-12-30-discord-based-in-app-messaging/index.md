@@ -2,9 +2,11 @@
 slug: discord-based-in-app-messaging
 title: My Discord-Based In-App Messaging System
 authors: msdrigg
+thumbnail: inline
 tags:
     - projects
     - ios
+    - roam
 ---
 
 Today I'm writing about how I implemented a Discord-based in-app messaging system in my iOS/macOS application [Roam for Roku](https://apps.apple.com/us/app/roam-a-better-remote-for-roku/id6469834197). This feature allows users to ask questions and provide feedback directly within the app instead of emailing me or leaving a negative review with their feedback. I got the idea for this feature from a wonderful blog post ([https://papereditor.app/dev](https://papereditor.app/dev#feedback)) from the developer of the Paper application. So today I am going to describe how I implemented the same feature in my [open-source app](https://github.com/msdrigg/roam) with a Discord backend.

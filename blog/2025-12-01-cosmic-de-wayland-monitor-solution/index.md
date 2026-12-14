@@ -2,6 +2,9 @@
 slug: cosmic-de-wayland-monitor-positiond
 title: Building a cosmic-desktop plugin in rust
 authors: msdrigg
+coverCredit:
+    label: COSMIC desktop screenshot from System76
+    url: https://system76.com/blog/post/cosmic-de-first-seven-months
 tags:
     - linux
 ---

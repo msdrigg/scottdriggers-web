@@ -1,0 +1,47 @@
+@media print {
+    .description,
+    .generation-date {
+        color: #000;
+    }
+    .input-section {
+        display: none !important;
+    }
+
+    .lsat-container {
+        --ifm-font-color-base: #000;
+        max-width: none;
+        margin: 0;
+    }
+
+    .document-section {
+        margin: 0;
+        padding: 20px;
+    }
+
+    .question-block {
+        page-break-inside: avoid;
+        page-break-before: auto;
+    }
+
+    .page-break {
+        page-break-before: always;
+    }
+
+    .answer-key-section {
+        margin-top: 0;
+    }
+
+    .print-hidden {
+        display: none !important;
+    }
+
+    body:has(.lsat-container) :is(header, footer, nav, aside),
+    body:has(.lsat-container) .print\:hidden {
+        display: none !important;
+    }
+
+    .lsat-container {
+        --ifm-background-color: #fff;
+        color-scheme: light;
+    }
+}

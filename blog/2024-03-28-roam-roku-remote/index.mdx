@@ -5,6 +5,7 @@ authors: msdrigg
 tags:
     - projects
     - ios
+    - roam
 image: assets/app-icon.png
 ---
 
@@ -19,7 +20,7 @@ Roam is a Roku TV remote that works for every single iOS device, but really shin
 With Roam, I have tried to integrate deeply into the apple ecosystem, with support for keyboard shortcuts on macOS, hardware volume buttons on iOS, widgets, shortcuts and siri integration for quick access. I'm even hoping to get an app clip working soon!
 
 <div className='flex items-center flex-col'>
-    <img src={appIconUrl} className="w-1/3" alt="Roam app icon"/>
+    <img src={appIconUrl.src} sizes="(max-width: 740px) calc((100vw - 44px) / 3), min(243px, (100vw - 64px) / 3)" className="w-1/3" alt="Roam app icon"/>
 
     *Roam app icon*
 </div>
@@ -45,34 +46,28 @@ I built Roam because every other Roku remote I tried on macOS was either feature
 
 <div className="flex flex-row flex-wrap items-center place-items-center justify-center gap-x-16">
     <div className='flex items-center flex-col min-w-64 h-full max-w-72'>
-        <a href={screenshotMacosUrl}>
-            <img src={screenshotMacosUrl} className="w-full h-full" alt="Roam MacOS screenshot"/>
+        <a href={screenshotMacosUrl.src}>
+            <img src={screenshotMacosUrl.src} sizes="288px" className="w-full h-full" alt="Roam MacOS screenshot"/>
         </a>
 
-        <p className='italic -mt-6'>
-            MacOS screenshot
-        </p>
+        <p className='italic -mt-6'>MacOS screenshot</p>
     </div>
     <div className='flex items-center flex-col min-w-64 h-full max-w-72'>
-        <a href={screenshotIosUrl}>
-            <img src={screenshotIosUrl} className="w-full h-full drop-shadow-lg" alt="Roam iPhone screenshot"/>
+        <a href={screenshotIosUrl.src}>
+            <img src={screenshotIosUrl.src} sizes="288px" className="w-full h-full drop-shadow-lg" alt="Roam iPhone screenshot"/>
         </a>
 
-        <p className='italic mt-2'>
-            iPhone screenshot
-        </p>
+        <p className='italic mt-2'>iPhone screenshot</p>
     </div>
     <div className='flex items-center flex-col min-w-64 h-full max-w-72'>
-        <a href={screenshotVisionosUrl}>
-            <img src={screenshotVisionosUrl} className="w-full h-full rounded-md drop-shadow-lg" alt="Roam VisionOS screenshot"/>
+        <a href={screenshotVisionosUrl.src}>
+            <img src={screenshotVisionosUrl.src} sizes="288px" className="w-full h-full rounded-md drop-shadow-lg" alt="Roam VisionOS screenshot"/>
         </a>
 
-        <p className='italic mt-3'>
-            VisionOS screenshot
-        </p>
+        <p className='italic mt-3'>VisionOS screenshot</p>
     </div>
 </div>
 
 ## Want to try it?
 
-If you have a Roku TV or Roku stick, give Roam a try [on the app store](https://apps.apple.com/us/app/roam-a-better-remote-for-roku/id6469834197). If you have any feedback, please let me know on [Twitter](https://twitter.com/msdrigg) or [GitHub](https://github.com/msdrigg/roam/issues).
+If you have a Roku TV or Roku stick, give Roam a try [on the app store](https://apps.apple.com/us/app/roam-a-better-remote-for-roku/id6469834197). If you have any feedback, please let me know on [GitHub](https://github.com/msdrigg/roam/issues).

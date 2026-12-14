@@ -1,17 +1,18 @@
 .wrapper {
     margin: auto;
+    max-width: 32rem;
 }
 
 .demoCaption {
     text-align: center;
-    color: #666;
+    color: var(--ifm-color-emphasis-600);
 }
 .demoExplanation {
     font-size: 0.8em;
 }
 .sliderWrapper {
     display: grid;
-    grid-template-columns: 1fr 1fr;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 13rem), 1fr));
     grid-gap: 1.25rem;
     margin: 1.25rem 0;
 }

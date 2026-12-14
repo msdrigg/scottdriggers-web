@@ -1,96 +1,95 @@
 .wrapper {
-    display: flex;
-    justify-content: center;
+    position: relative;
+    width: min(440px, 100%);
+    container-type: inline-size;
+    margin: 1.25rem auto;
 }
-.state {
-    fill: gray;
+.wrapper > svg {
+    display: block;
+    width: 100%;
 }
-.countyFill {
-    fill: #00a000;
-}
-.countyBoundary {
-    fill: none;
-    stroke: #fff;
+.county {
+    stroke: white;
+    stroke-width: 0.2;
     stroke-linejoin: round;
-    stroke-width: 0.01rem;
 }
-.caseBoundary {
-    fill: #fff;
-    fill-opacity: 0;
-    stroke: #fff;
-    stroke-width: 0.01rem;
-}
-.caseBoundary:hover {
-    stroke: #000;
-}
-.case {
-    fill-opacity: 0.6;
+.cases {
     fill: #c00000;
+    fill-opacity: 0.6;
+    stroke: white;
+    stroke-width: 0.16;
 }
-.death {
-    fill-opacity: 1;
-    fill: #000;
+.bubbles:hover .cases {
+    stroke: black;
 }
-.sizeLegend circle,
-.timeLegend rect {
+@media (prefers-reduced-motion: no-preference) {
+    .animate .bubbles circle {
+        transition: r 600ms linear;
+    }
+    .animate .county {
+        transition: fill 600ms linear;
+    }
+}
+.legend {
+    text-anchor: middle;
+    dominant-baseline: central;
+    font-size: 12px;
+    fill: var(--ink);
+}
+.sizes circle,
+.legend rect {
     fill: none;
     stroke: #ccc;
 }
-.button {
-    cursor: pointer;
+.sizes text {
+    font-size: 10px;
 }
-.button text {
-    fill: var(--ifm-color-primary);
-    font-size: 0.7rem;
+.controls {
+    position: absolute;
+    right: 4%;
+    bottom: 5%;
+    display: grid;
+    gap: 9px;
 }
-.colorLegend text,
-.play text,
-.stop text,
-.timeLegend text {
-    font-size: 0.7rem;
-    text-anchor: middle;
+.controls button {
+    display: grid;
+    place-items: center;
+    color: var(--blue);
+    background: transparent;
+    border: 1px solid currentColor;
+    border-radius: 10px;
+    font-size: 13px;
+    line-height: 1;
+    width: clamp(56px, 18vw, 68px);
+    min-height: 34px;
+    padding: 8px;
 }
-
-.sizeLegend text {
-    font-size: 0.6rem;
-    text-anchor: middle;
+.controls button:hover,
+.controls button:focus-visible {
+    background: var(--wash);
 }
-
-.colorLegend text {
-    fill: #fff;
-}
-
-[data-theme="dark"] .sizeLegend text,
-[data-theme="dark"] .timeLegend text {
-    fill: #fff;
-}
-
-.sizeLegend text,
-.timeLegend text {
-    fill: #000;
-}
-
-.button > rect {
-    fill: transparent;
-    stroke: var(--ifm-color-primary);
-}
-.purple-text {
-    color: plum;
-}
-
 .tooltip {
     position: absolute;
-    text-align: left;
-    width: 8rem;
-    height: 5rem;
-    padding: 0.625rem;
-    font-size: 0.875rem;
+    transform: translate(-50%, calc(-100% - 10px));
+    padding: 8px 12px;
+    font-size: 14px;
     line-height: 1.4;
-    color: #fff;
-    background: var(--ifm-color-info);
-    box-shadow: 0 0.25rem 0.5rem rgba(0, 0, 0, 0.1);
-    border-radius: 0.5rem;
-    opacity: 0.9;
-    transition: opacity 0.1s;
+    color: var(--ink);
+    background: var(--wash);
+    box-shadow: 0 3px 8px #0002;
+    border-radius: 8px;
     pointer-events: none;
+}
+@container (max-width: 390px) {
+    .controls {
+        bottom: 3.5%;
+        right: 2.5%;
+        gap: 6px;
+    }
+    .controls button {
+        width: 17cqw;
+        min-height: 9cqw;
+        padding: 4px;
+        font-size: 12px;
+    }
 }

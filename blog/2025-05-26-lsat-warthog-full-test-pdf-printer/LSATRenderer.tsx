@@ -1,14 +1,13 @@
+"use client";
 import React, { useCallback, useState } from "react";
-import Heading from "@theme/Heading";
-import Link from "@docusaurus/Link";
 import "./LSATRenderer.css";
 import PrintableStyling from "./PrintableStyling";
 
-const preloadedTestPromises = {
-    "140.json": import("./tests/140.json"),
-    "141.json": import("./tests/141.json"),
-    "157.json": import("./tests/157.json"),
-    "158.json": import("./tests/158.json"),
+const tests: Record<string, () => Promise<{ default: TestData }>> = {
+    "140.json": () => import("./tests/140.json"),
+    "141.json": () => import("./tests/141.json"),
+    "157.json": () => import("./tests/157.json"),
+    "158.json": () => import("./tests/158.json"),
 };
 
 type TestData = {
@@ -23,7 +22,7 @@ type TestData = {
     };
 };
 type QuestionData = {
-    itemPosition?: string;
+    itemPosition?: number | string;
     stimulusText?: string;
     stemText?: string;
     options?: Array<{
@@ -42,8 +41,8 @@ type QuestionData = {
 type PrintMode = "test" | "everything" | "answers";
 
 async function importTest(filename: string): Promise<TestData> {
-    if (preloadedTestPromises[filename]) {
-        return await preloadedTestPromises[filename];
+    if (tests[filename]) {
+        return (await tests[filename]()).default;
     } else {
         throw new Error(`Test file ${filename} not found`);
     }
@@ -92,7 +91,9 @@ function LSATRenderer() {
                     setParsedData(parsed);
                     setError("");
                 } catch (err) {
-                    setError(`Error loading ${filename}: ${err.message}`);
+                    setError(
+                        `Error loading ${filename}: ${err instanceof Error ? err.message : String(err)}`
+                    );
                 }
             } else {
                 // Clear data when no option is selected
@@ -106,7 +107,7 @@ function LSATRenderer() {
         <div className="lsat-container">
             {parsedData && <PrintableStyling />}
             <div className="input-section">
-                <Heading as="h2">LSAT Warthog Test Viewer</Heading>
+                <h2>LSAT Warthog Test Viewer</h2>
                 <p>
                     Select a preloaded test or paste your LSAT PrepTest JSON
                     below to generate a formatted document with answers and
@@ -122,7 +123,7 @@ function LSATRenderer() {
                         onChange={handleTestSelection}
                     >
                         <option value="">-- Choose a test --</option>
-                        {Object.keys(preloadedTestPromises).map((filename) => (
+                        {Object.keys(tests).map((filename) => (
                             <option key={filename} value={filename}>
                                 Test {filename.replace(".json", "")}
                             </option>
@@ -217,17 +218,14 @@ function LSATRenderer() {
                                 minute: "2-digit",
                             })}{" "}
                             by{" "}
-                            <Link href={`${window.location.href}`}>
-                                LSAT Warthog
-                            </Link>
+                            <a href={`${window.location.href}`}>LSAT Warthog</a>
                         </div>
                     </div>
 
                     {parsedData.module?.sections?.map((section, sectionIdx) => (
-                        <>
+                        <React.Fragment key={section.sectionId || sectionIdx}>
                             {sectionIdx > 0 && <div className="page-break" />}
                             <div
-                                key={section.sectionId || sectionIdx}
                                 className={`section ${
                                     printMode === "answers"
                                         ? "print-hidden"
@@ -251,14 +249,15 @@ function LSATRenderer() {
                                     ></div>
                                 )}
 
-                                {section.items?.map((item) => (
+                                {section.items?.map((item, index) => (
                                     <QuestionItem
+                                        key={item.itemPosition ?? index}
                                         item={item}
                                         sectionNumber={sectionIdx + 1}
                                     />
                                 ))}
                             </div>
-                        </>
+                        </React.Fragment>
                     ))}
 
                     <AnswerKey parsedData={parsedData} printMode={printMode} />
@@ -277,17 +276,15 @@ function AnswerKey({
 }) {
     if (!parsedData?.module?.sections) return null;
 
-    const allQuestions = [];
-    parsedData.module.sections.forEach((section, sectionIdx) => {
-        section.items?.forEach((item) => {
-            allQuestions.push({
+    const allQuestions = parsedData.module.sections.flatMap(
+        (section, sectionIdx) =>
+            (section.items ?? []).map((item) => ({
                 sectionNumber: sectionIdx + 1,
                 position: item.itemPosition,
                 correctAnswer: item.correctAnswer,
-                hintGroups: item.hintGroup || [],
-            });
-        });
-    });
+                hintGroups: item.hintGroup ?? [],
+            }))
+    );
 
     return (
         <>
@@ -301,12 +298,10 @@ function AnswerKey({
                     printMode === "test" ? "print-hidden" : ""
                 }`}
             >
-                <Heading as="h1" className="answer-key-title">
-                    Answer Key
-                </Heading>
+                <h1 className="answer-key-title">Answer Key</h1>
 
                 <div className="quick-answers">
-                    <Heading as="h2">Quick Reference</Heading>
+                    <h2>Quick Reference</h2>
                     <div className="answers-grid">
                         {allQuestions.map((q) => (
                             <div
@@ -325,14 +320,13 @@ function AnswerKey({
                         printMode === "test" ? "print-hidden" : ""
                     }`}
                 ></div>
-                <Heading
-                    as="h1"
+                <h1
                     className={`explanations-title ${
                         printMode === "test" ? "print-hidden" : ""
                     }`}
                 >
                     Detailed Explanations
-                </Heading>
+                </h1>
 
                 {allQuestions.map((q) => (
                     <div
@@ -341,10 +335,10 @@ function AnswerKey({
                             printMode === "test" ? "print-hidden" : ""
                         }`}
                     >
-                        <Heading as="h3">
+                        <h3>
                             Question {q.position} - Correct Answer: (
                             {q.correctAnswer})
-                        </Heading>
+                        </h3>
 
                         {q.hintGroups.map((hintGroup, hintIdx) => (
                             <div key={hintIdx} className="hint-group">
@@ -402,9 +396,7 @@ function QuestionItem({
 
     return (
         <div key={`${sectionNumber}-${position}`} className="question-block">
-            <Heading as="h3" className="question-number">
-                Question {position}
-            </Heading>
+            <h3 className="question-number">Question {position}</h3>
 
             {stimulus && (
                 <div className="stimulus">
@@ -444,7 +436,7 @@ function QuestionItem({
     );
 }
 
-function cleanHtmlText(text: string | null) {
+function cleanHtmlText(text?: string | null) {
     if (!text) return "";
 
     // For simple text cleaning (fallback)
@@ -462,7 +454,7 @@ function formatPassageText(stimulusText: string | null) {
 
     // Split into paragraphs and format
     const paragraphs = stimulusText.split(/<p[^>]*>/);
-    const formatted = [];
+    const formatted: string[] = [];
 
     paragraphs.forEach((para) => {
         if (para.trim()) {

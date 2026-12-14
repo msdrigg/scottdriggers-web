@@ -1,3 +1,4 @@
+"use client";
 import { useEffect, useId, useMemo, useState } from "react";
 import * as d3 from "d3";
 
@@ -98,7 +99,7 @@ class DoublePendulum {
         this.dotsResizer = 0.1 / this.windowSize;
         this.caption = constantsDict.caption;
         if ("colorScale" in constantsDict) {
-            this.colorScale = constants.colorScale;
+            this.colorScale = constantsDict.colorScale;
         } else {
             this.colorScale = d3.interpolateInferno;
         }
@@ -251,7 +252,8 @@ class DoublePendulum {
 
         this.svg.selectAll("*").remove();
         this.init();
-        setTimeout(() => {
+        clearTimeout(this.restartTimer);
+        this.restartTimer = setTimeout(() => {
             this.start();
         }, 100);
     }
@@ -501,9 +503,7 @@ class DoublePendulum {
 const g = 9.81;
 
 function concat(a, b, c, d) {
-    let destination = new Float64Array(
-        a.length + b.length + c.length + d.length
-    );
+    let destination = new Vector(a.length + b.length + c.length + d.length);
     destination.set(a);
     destination.set(b, a.length);
     destination.set(c, a.length + b.length);
@@ -512,7 +512,7 @@ function concat(a, b, c, d) {
 }
 
 function linspace(start, stop, number) {
-    let arr = new Float64Array(number);
+    let arr = new Vector(number);
     let step;
     if (number > 1) step = (stop - start) / (number - 1);
     else step = 0;
@@ -659,140 +659,58 @@ function derivativeLA(t, p, constants) {
 }
 
 function convertToCoordinates(p, constants) {
-    const l1 = constants[0],
-        m1 = constants[1],
-        l2 = constants[2],
-        m2 = constants[3];
+    const [l1, , l2] = constants;
     const vectorLength = p.length / 4;
-    const phi1 = p.slice(0, vectorLength),
-        p1 = p.slice(vectorLength, vectorLength * 2),
-        phi2 = p.slice(vectorLength * 2, vectorLength * 3),
-        p2 = p.slice(vectorLength * 3, vectorLength * 4);
+    const phi1 = p.slice(0, vectorLength);
+    const phi2 = p.slice(vectorLength * 2, vectorLength * 3);
 
     const x1 = phi1.clone().sin().scalarMul(l1),
         y1 = phi1.clone().cos().scalarMul(l1);
 
     const x2 = x1.clone().add(phi2.clone().sin().scalarMul(l2)),
         y2 = y1.clone().add(phi2.clone().cos().scalarMul(l2));
-    return [x1, y1, x2, y2].transpose();
+    return Array.from(x1, (x, i) => [x, y1[i], x2[i], y2[i]]);
 }
 
-Float64Array.prototype.clone = function () {
-    let destination = new Float64Array(this.length);
-    destination.set(this);
-    return destination;
-};
-
-Array.prototype.transpose = function () {
-    let newArray = new Array(this[0].length);
-    for (var i = 0; i < this[0].length; i++) {
-        let rowArray = new Float64Array(this.length);
-        for (var j = 0; j < this.length; j++) {
-            rowArray[j] = this[j][i];
-        }
-        newArray[i] = rowArray;
+// Keep the vector arithmetic local to this demo, including during SSR.
+class Vector extends Float64Array {
+    clone() {
+        return this.slice();
     }
-    return newArray;
-};
-
-Float64Array.prototype.add = function (b) {
-    let destination = new Float64Array(this.length);
-    destination.set(this);
-    for (let i = 0; i < this.length; i++) {
-        destination[i] += b[i];
+    add(b) {
+        return this.map((value, i) => value + b[i]);
     }
-    return destination;
-};
-
-Float64Array.prototype.mul = function (b) {
-    let destination = new Float64Array(this.length);
-    destination.set(this);
-    for (let i = 0; i < this.length; i++) {
-        destination[i] *= b[i];
+    mul(b) {
+        return this.map((value, i) => value * b[i]);
     }
-    return destination;
-};
-
-Float64Array.prototype.div = function (b) {
-    let destination = new Float64Array(this.length);
-    destination.set(this);
-    for (let i = 0; i < this.length; i++) {
-        destination[i] /= b[i];
+    div(b) {
+        return this.map((value, i) => value / b[i]);
     }
-    return destination;
-};
-
-Float64Array.prototype.sub = function (b) {
-    let destination = new Float64Array(this.length);
-    destination.set(this);
-    for (let i = 0; i < this.length; i++) {
-        destination[i] -= b[i];
+    sub(b) {
+        return this.map((value, i) => value - b[i]);
     }
-    return destination;
-};
-
-Float64Array.prototype.scalarAdd = function (b) {
-    let destination = new Float64Array(this.length);
-    destination.set(this);
-    for (let i = 0; i < this.length; i++) {
-        destination[i] += b;
+    scalarAdd(b) {
+        return this.map((value) => value + b);
     }
-    return destination;
-};
-
-Float64Array.prototype.scalarMul = function (b) {
-    let destination = new Float64Array(this.length);
-    destination.set(this);
-    for (let i = 0; i < this.length; i++) {
-        destination[i] *= b;
+    scalarMul(b) {
+        return this.map((value) => value * b);
     }
-    return destination;
-};
-
-Float64Array.prototype.scalarDiv = function (b) {
-    let destination = new Float64Array(this.length);
-    destination.set(this);
-    for (let i = 0; i < this.length; i++) {
-        destination[i] /= b;
+    scalarDiv(b) {
+        return this.map((value) => value / b);
     }
-    return destination;
-};
-
-Float64Array.prototype.scalarSub = function (b) {
-    let destination = new Float64Array(this.length);
-    destination.set(this);
-    for (let i = 0; i < this.length; i++) {
-        destination[i] -= b;
+    scalarSub(b) {
+        return this.map((value) => value - b);
     }
-    return destination;
-};
-
-Float64Array.prototype.square = function () {
-    let destination = new Float64Array(this.length);
-    destination.set(this);
-    for (let i = 0; i < this.length; i++) {
-        destination[i] = destination[i] * destination[i];
+    square() {
+        return this.map((value) => value * value);
     }
-    return destination;
-};
-
-Float64Array.prototype.cos = function () {
-    let destination = new Float64Array(this.length);
-    destination.set(this);
-    for (let i = 0; i < this.length; i++) {
-        destination[i] = Math.cos(destination[i]);
+    cos() {
+        return this.map(Math.cos);
     }
-    return destination;
-};
-
-Float64Array.prototype.sin = function () {
-    let destination = new Float64Array(this.length);
-    destination.set(this);
-    for (let i = 0; i < this.length; i++) {
-        destination[i] = Math.sin(destination[i]);
+    sin() {
+        return this.map(Math.sin);
     }
-    return destination;
-};
+}
 
 let lock = new AnimationLock();
 
@@ -803,10 +721,6 @@ export function DoublePendulumDemo(constantOverrides) {
 
     let id = useId();
 
-    let key = useMemo(() => {
-        return Math.random();
-    }, [constants, id]);
-
     useEffect(() => {
         let demo = new DoublePendulum({ ...constants, location: id }, lock);
         demo.init();
@@ -815,11 +729,9 @@ export function DoublePendulumDemo(constantOverrides) {
 
         // Check for hover vs touch device
         if ("ontouchstart" in window || navigator.maxTouchPoints > 0) {
-            demoLocation.onclick = function (d) {
-                if (d.target != d.currentTarget) return;
-                if (demo.continueLooping) {
-                    demo.stop.bind(demo)();
-                }
+            demoLocation.onclick = () => {
+                if (demo.continueLooping) demo.stop();
+                else demo.start();
             };
             demoLocation.ondblclick = demo.restart.bind(demo);
         } else {
@@ -827,9 +739,16 @@ export function DoublePendulumDemo(constantOverrides) {
             demoLocation.onmouseleave = demo.stop.bind(demo);
             demoLocation.onclick = demo.restart.bind(demo);
         }
+        return () => {
+            clearTimeout(demo.restartTimer);
+            demo.stop();
+            demoLocation.onclick = demoLocation.ondblclick = null;
+            demoLocation.onmouseenter = demoLocation.onmouseleave = null;
+            demoLocation.replaceChildren();
+        };
     }, [constants, id]);
 
-    return <div className={styles.wrapper} id={id} key={key} />;
+    return <div className={styles.wrapper} id={id} />;
 }
 
 export function DoublePendulumSliderDemo(constantOverrides) {
@@ -899,6 +818,7 @@ const Slider = ({
                 {name}: <span style={{ fontWeight: "bold" }}>{value}</span>
             </div>
             <input
+                aria-label={name}
                 type="range"
                 min={startValue}
                 max={stopValue}

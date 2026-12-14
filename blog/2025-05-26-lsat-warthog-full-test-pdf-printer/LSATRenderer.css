@@ -7,7 +7,7 @@
     color: var(--ifm-font-color-base);
 }
 
-.input-section {
+.lsat-container .input-section {
     background: oklch(0.95 0.01 0 / 0.2);
     padding: 20px;
     margin-bottom: 20px;
@@ -17,23 +17,23 @@
     font-family: sans-serif;
 }
 
-.input-section h2 {
+.lsat-container .input-section h2 {
     margin-top: 0;
     color: var(--ifm-font-color-base);
 }
 
-.test-selector {
+.lsat-container .test-selector {
     margin-bottom: 15px;
 }
 
-.test-selector label {
+.lsat-container .test-selector label {
     display: block;
     margin-bottom: 5px;
     font-weight: bold;
     color: var(--ifm-font-color-base);
 }
 
-.test-dropdown {
+.lsat-container .test-dropdown {
     width: 100%;
     max-width: 300px;
     padding: 8px;
@@ -44,7 +44,7 @@
     color: var(--ifm-font-color-base);
 }
 
-.json-input {
+.lsat-container .json-input {
     width: 100%;
     height: 200px;
     font-family: "Courier New", monospace;
@@ -57,43 +57,43 @@
     color: var(--ifm-font-color-base);
 }
 
-.error {
+.lsat-container .error {
     color: oklch(0.5 0.15 15 / 1);
     font-weight: bold;
     margin-top: 10px;
 }
 
-.document-section {
+.lsat-container .document-section {
     background: var(--ifm-background-color);
     min-height: 100vh;
 }
 
-.header {
+.lsat-container .header {
     text-align: center;
     border-bottom: 2px solid var(--ifm-font-color-base);
     padding-bottom: 20px;
 }
 
-.module-title {
+.lsat-container .module-title {
     font-size: 24px;
     font-weight: bold;
     margin-bottom: 10px;
     color: var(--ifm-font-color-base);
 }
 
-.description {
+.lsat-container .description {
     font-size: 14px;
     font-style: italic;
     margin-bottom: 20px;
     color: oklch(0.6 0.01 0 / 0.8);
 }
 
-.section {
+.lsat-container .section {
     margin-bottom: 50px;
     padding-top: 40px;
 }
 
-.section-header {
+.lsat-container .section-header {
     font-size: 18px;
     font-weight: bold;
     margin-bottom: 20px;
@@ -102,7 +102,7 @@
     page-break-after: avoid;
 }
 
-.directions {
+.lsat-container .directions {
     background-color: oklch(0.92 0.01 0 / 0.3);
     padding: 15px;
     border-left: 4px solid var(--ifm-font-color-base);
@@ -113,19 +113,19 @@
     page-break-before: avoid;
 }
 
-.question-block {
+.lsat-container .question-block {
     padding-top: 40px;
     page-break-inside: avoid;
 }
 
-.question-number {
+.lsat-container .question-number {
     font-size: 16px;
     font-weight: bold;
     margin-bottom: 15px;
     color: var(--ifm-font-color-base);
 }
 
-.stimulus {
+.lsat-container .stimulus {
     background-color: oklch(0.94 0.01 0 / 0.2);
     padding: 20px;
     border: 1px solid oklch(0.85 0.01 0 / 0.3);
@@ -134,51 +134,51 @@
     color: var(--ifm-font-color-base);
 }
 
-.stimulus-paragraph {
+.lsat-container .stimulus-paragraph {
     margin-bottom: 0.2rem;
     text-indent: 1.5em;
     line-height: 1.6;
 }
 
-.question-stem {
+.lsat-container .question-stem {
     font-weight: bold;
     margin-bottom: 15px;
     font-size: 16px;
     color: var(--ifm-font-color-base);
 }
 
-.options {
+.lsat-container .options {
     margin-left: 20px;
 }
 
-.option {
+.lsat-container .option {
     margin-bottom: 8px;
     line-height: 1.4;
     display: flex;
     align-items: flex-start;
 }
 
-.option-letter {
+.lsat-container .option-letter {
     font-weight: bold;
     margin-right: 8px;
     min-width: 25px;
 }
 
-.option-content {
+.lsat-container .option-content {
     flex: 1;
 }
 
-.page-break {
+.lsat-container .page-break {
     page-break-before: always;
     height: 0;
 }
 
-.answer-key-section {
+.lsat-container .answer-key-section {
     margin-top: 40px;
 }
 
-.answer-key-title,
-.explanations-title {
+.lsat-container .answer-key-title,
+.lsat-container .explanations-title {
     font-size: 24px;
     font-weight: bold;
     text-align: center;
@@ -188,20 +188,20 @@
     color: var(--ifm-font-color-base);
 }
 
-.quick-answers h2 {
+.lsat-container .quick-answers h2 {
     font-size: 18px;
     margin-bottom: 20px;
     color: var(--ifm-font-color-base);
 }
 
-.answers-grid {
+.lsat-container .answers-grid {
     display: grid;
     grid-template-columns: repeat(auto-fit, minmax(120px, 1fr));
     gap: 10px;
     margin-bottom: 30px;
 }
 
-.quick-answer {
+.lsat-container .quick-answer {
     padding: 8px;
     background: oklch(0.93 0.01 0 / 0.4);
     border-radius: 4px;
@@ -209,18 +209,18 @@
     color: var(--ifm-font-color-base);
 }
 
-.explanation-block {
+.lsat-container .explanation-block {
     margin-bottom: 30px;
     page-break-inside: avoid;
 }
 
-.explanation-block h3 {
+.lsat-container .explanation-block h3 {
     font-size: 16px;
     margin-bottom: 15px;
     color: var(--ifm-font-color-base);
 }
 
-.explanation {
+.lsat-container .explanation {
     margin-bottom: 10px;
     padding: 12px;
     border-left: 4px solid oklch(0.6 0.15 230 / 1);
@@ -228,28 +228,28 @@
     color: var(--ifm-font-color-base);
 }
 
-.explanation.correct-exp {
+.lsat-container .explanation.correct-exp {
     border-left-color: oklch(0.6 0.15 150 / 1);
     background-color: oklch(0.9 0.05 150 / 0.2);
 }
 
-.explanation.incorrect-exp {
+.lsat-container .explanation.incorrect-exp {
     border-left-color: oklch(0.6 0.15 15 / 1);
     background-color: oklch(0.9 0.05 15 / 0.2);
 }
 
-.explanation-header {
+.lsat-container .explanation-header {
     font-weight: bold;
     margin-bottom: 5px;
     color: var(--ifm-font-color-base);
 }
 
-.explanation-text {
+.lsat-container .explanation-text {
     line-height: 1.5;
     color: var(--ifm-font-color-base);
 }
 
-.generation-date {
+.lsat-container .generation-date {
     font-size: 12px;
     color: oklch(0.6 0.01 0 / 0.8);
     margin-bottom: 10px;

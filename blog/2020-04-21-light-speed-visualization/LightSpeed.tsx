@@ -1,12 +1,17 @@
+"use client";
 import { useEffect } from "react";
 import * as d3 from "d3";
-import { useBaseUrlUtils } from "@docusaurus/useBaseUrl";
 
 import styles from "./styles.module.css";
 
-export default function LightSpeed() {
-    let { withBaseUrl } = useBaseUrlUtils();
+type SpeedRecord = {
+    name: string;
+    speed: number;
+    image: string;
+    description: string;
+};
 
+export default function LightSpeed() {
     useEffect(() => {
         const c = 299792458;
         const width = 500;
@@ -14,14 +19,15 @@ export default function LightSpeed() {
         const mpsToMph = 2.23694;
         const margin = { top: 10, bottom: 30, left: 10, right: 10 };
 
-        let dataContainer: {
-            name: string;
-            speed: number;
-            image: string;
-            description: string;
-        }[];
+        let dataContainer: SpeedRecord[];
+        let disposed = false;
         let canvas: d3.Selection<SVGGElement, unknown, HTMLElement, unknown>,
-            objects: d3.Selection<SVGGElement, unknown, SVGGElement, unknown>,
+            objects: d3.Selection<
+                SVGGElement,
+                SpeedRecord,
+                SVGGElement,
+                unknown
+            >,
             gX: d3.Selection<SVGGElement, unknown, HTMLElement, unknown>;
 
         let x = d3.scaleLog().domain([6e1, c]).range([0, width]);
@@ -29,11 +35,11 @@ export default function LightSpeed() {
 
         let currentScale = 10;
         let currentTranslateX = 0;
-        let imageRatios;
+        const imageRatios: Record<string, number> = {};
         let hsize = 80;
         let scaleFactor = 12;
-        let objectNumber;
-        let alreadyLoaded = false;
+        let objectNumber: number;
+
         let wrapper = d3.select(`.${styles.wrapper}`);
 
         let svg = wrapper
@@ -95,85 +101,61 @@ export default function LightSpeed() {
             updateGraph();
         }
 
-        function updateRectanglesIfComplete() {
-            let proceed = true;
-            for (let i = 0; i < dataContainer.length; i++) {
-                proceed = proceed && imageRatios[dataContainer[i].name] != null;
-            }
-            if (proceed) {
-                if (alreadyLoaded) return;
-                alreadyLoaded = true;
+        function drawImages() {
+            objects
+                .append("rect")
+                .attr("height", hsize)
+                .attr("width", function (d: { name: string }) {
+                    return imageRatios[d.name] * hsize;
+                })
+                .attr("stroke", "white")
+                .style("stroke-width", 2)
+                .attr("y", function (d, i) {
+                    return (
+                        -hsize / 2 +
+                        scaleFactor * i -
+                        (scaleFactor * objectNumber) / 2
+                    );
+                });
 
-                objects
-                    .append("rect")
-                    .attr("height", hsize)
-                    .attr("width", function (d: { name: string }) {
-                        return imageRatios[d.name] * hsize;
-                    })
-                    .attr("stroke", "white")
-                    .style("stroke-width", 2)
-                    .attr("y", function (d, i) {
-                        return (
-                            -hsize / 2 +
-                            scaleFactor * i -
-                            (scaleFactor * objectNumber) / 2
-                        );
-                    });
-
-                objects
-                    .append("image")
-                    .attr("height", hsize)
-                    .attr("width", function (d: { name: string }) {
-                        return imageRatios[d.name] * hsize;
-                    })
-                    .attr("y", function (d, i) {
-                        return (
-                            -hsize / 2 +
-                            scaleFactor * i -
-                            (scaleFactor * objectNumber) / 2
-                        );
-                    })
-                    .attr("href", (d: { image: string }) => {
-                        return withBaseUrl(`light-speed/${d.image}`);
-                    });
-            } else {
-                setTimeout(updateRectanglesIfComplete, 1000);
-            }
+            objects
+                .append("image")
+                .attr("height", hsize)
+                .attr("width", function (d: { name: string }) {
+                    return imageRatios[d.name] * hsize;
+                })
+                .attr("y", function (d, i) {
+                    return (
+                        -hsize / 2 +
+                        scaleFactor * i -
+                        (scaleFactor * objectNumber) / 2
+                    );
+                })
+                .attr("href", (d: { image: string }) => {
+                    return `/light-speed/${d.image}`;
+                });
         }
 
-        d3.json(withBaseUrl("light-speed/FastThings.json")).then(
-            (
-                data: {
-                    name: string;
-                    speed: number;
-                    image: string;
-                    description: string;
-                }[]
-            ) => {
-                dataContainer = JSON.parse(JSON.stringify(data));
-                for (let i = 0; i < dataContainer.length; i++) {
-                    dataContainer[i].speed =
-                        Math.round(dataContainer[i].speed * mpsToMph * 100) /
-                        100.0;
-                }
-                imageRatios = {};
-                for (let i = 0; i < dataContainer.length; i++) {
-                    let img = new Image();
-                    img.onload = function (this: HTMLImageElement) {
-                        imageRatios[dataContainer[i].name] =
-                            this.width / this.height;
-                        updateRectanglesIfComplete();
-                    };
-                    img.src = withBaseUrl(
-                        "light-speed/" + dataContainer[i].image
-                    );
-                }
+        d3.json<SpeedRecord[]>("/light-speed/FastThings.json")
+            .then(async (data) => {
+                if (!data || disposed) return;
+                dataContainer = data.map((d) => ({
+                    ...d,
+                    speed: Math.round(d.speed * mpsToMph * 100) / 100,
+                }));
+                await Promise.all(
+                    dataContainer.map(async (d) => {
+                        const img = new Image();
+                        img.src = `/light-speed/${d.image}`;
+                        await img.decode();
+                        imageRatios[d.name] = img.width / img.height;
+                    })
+                );
+                if (disposed) return;
 
                 objects = canvas
                     .selectAll(".objects")
-                    .data(data, function (d: { name: string }) {
-                        return d.name;
-                    })
+                    .data(dataContainer)
                     .enter()
                     .append("g")
                     .attr("class", "objects")
@@ -218,6 +200,7 @@ export default function LightSpeed() {
                     });
 
                 objectNumber = data.length;
+                drawImages();
 
                 gX = canvas
                     .append("g")
@@ -225,9 +208,16 @@ export default function LightSpeed() {
                     .attr("transform", "translate(" + 0 + "," + height + ")")
                     .call(xAxis);
                 updateGraph();
-                svg.on("wheel.zoom", motion);
-            }
-        );
+                svg.on("wheel.zoom", motion, { passive: false });
+            })
+            .catch(() => {
+                if (!disposed) wrapper.text("Visualization data unavailable.");
+            });
+        return () => {
+            disposed = true;
+            svg.on(".zoom", null).remove();
+            tooltip.remove();
+        };
     }, []);
 
     return <div className={styles.wrapper} />;

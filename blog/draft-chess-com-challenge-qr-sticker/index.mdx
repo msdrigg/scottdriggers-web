@@ -1,0 +1,71 @@
+---
+slug: chess-com-challenge-qr-sticker
+title: A chess.com challenge sticker
+authors: msdrigg
+tags:
+    - projects
+    - javascript
+---
+
+import StickerForm from "./StickerForm";
+
+I wanted a sticker I could put on my laptop that lets anyone challenge me on chess.com by pointing their phone at it. 
+
+## Outline
+
+- Wanted it to send to a challenge link, but that doesn't work b/c they expire. So profile is good enough and offers challenging from the display in-app.
+- Wanted it to look like this cute pink thing with the rounded qr code borders
+
+![QR code for my Chess.com profile, thecasualwaffle](profile-sticker.png)
+
+{/* truncate */}
+
+Want to play? Scan the sticker above or [challenge me on Chess.com](https://www.chess.com/member/thecasualwaffle).
+
+## Make your own sticker
+
+Paste your profile link to let people find you, or use a challenge link to invite them to a game.
+
+<StickerForm />
+
+Want one for your laptop? [Order a printed sticker on Etsy](https://www.etsy.com/listing/4475995790/chesscom-challenge-sticker) and I’ll mail it to you for **$12 with free shipping**.
+
+## Rounding every corner without any corner logic
+
+The part of this I actually like is how the modules get rounded. The naive approach is to draw each dark module as a rounded rectangle, but that leaves visible gaps wherever two modules touch, so you end up writing per-junction logic: is my neighbor to the north filled? north-east? Which of my four corners should be round and which should be square? It's a pile of cases and it still looks wrong at the T-junctions.
+
+Instead I render the QR as a hard binary mask of plain squares, blur it, and then threshold it back to binary:
+
+```js
+const radius = Math.floor(moduleSize * 0.18);
+blur(mask, width, width, radius);
+const color = mask[y * width + x] > 128 ? green : cream;
+```
+
+A Gaussian blur turns a sharp corner into a gradient that falls off fastest right at the corner point, so thresholding at the midpoint cuts the corner off in a smooth arc. Convex corners get rounded outward, concave corners (where two modules meet at right angles) get filled inward with a matching arc, and long straight runs are untouched because the blur is symmetric along an edge. One blur, one comparison, no special cases — and it handles every junction shape identically because it never knows what a "junction" is.
+
+A blur radius of 18% of the module size is about as far as you can push it before thin diagonal connections start pinching off.
+
+The three finder patterns are the exception. Blurring turns those big concentric squares into blobby rounded rectangles at an inconsistent radius, so after the blur pass I just clear each 7×7 finder region and redraw it as three concentric `square` calls with hand-picked radii.
+
+## Putting a logo in the middle of a QR code
+
+You get to destroy a chunk of a QR code for free because of Reed–Solomon error correction. I use the highest error correction level (`H`) and check that the finished sticker still scans.
+
+The logo needs to be visually separated from the modules underneath, and a plain rectangular cream box behind it looks cheap. So the border follows the logo's actual contour, using the same blur-and-threshold trick applied to the alpha channel:
+
+```js
+const mask = alpha.map(value => value > 20 ? 255 : 0);
+const contour = blur(mask, width, height, Math.floor(border * 1.2));
+const inside = contour.map(value => value > 18 ? 255 : 0);
+```
+
+Thresholding a blurred mask *below* the midpoint dilates it instead of preserving it, so this is a cheap morphological dilation that produces a smooth outline hugging the pawn and the letterforms. That cream contour is painted first, the logo goes on top, and the whole thing is composited over the center of the code. The logo canvas gets padded before blurring, otherwise the dilation gets clipped at the edges.
+
+## Printing the sticker
+
+The browser renders an 8192 × 8192 PNG in a Web Worker. I use `Math.floor(8192 / moduleCount)` for the module size so each square is a whole number of pixels wide, then center the result with transparent padding.
+
+A shorter challenge link can fit in fewer modules, which makes each one bigger at the same print size. I’d scan the sticker at the size you plan to print before ordering a batch.
+
+The JavaScript source is [in this post's folder in the site repo](https://github.com/msdrigg/scottdriggers-web/tree/main/blog/draft-chess-com-challenge-qr-sticker).
