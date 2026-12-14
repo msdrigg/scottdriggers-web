@@ -2,7 +2,6 @@
 slug: 0xdead10cc-crash-caused-by-swiftdata-modelcontainer
 title: Dealing with 0xdead10cc's in SwiftData
 authors: msdrigg
-thumbnail: inline
 tags:
     - projects
     - ios
