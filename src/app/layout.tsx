@@ -9,6 +9,8 @@ export const metadata: Metadata = {
   description: "Software projects and technical writing by Scott Driggers.",
   icons: { icon: "/img/scott-avatar.png" },
   alternates: {
+    // Next resolves "./" against each page's pathname and metadataBase.
+    canonical: "./",
     types: {
       "application/rss+xml": "/blog/rss.xml",
       "application/atom+xml": "/blog/atom.xml",

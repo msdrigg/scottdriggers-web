@@ -1,3 +1,5 @@
+export const metadata = { alternates: { canonical: null } };
+
 export default function Missing() {
     return (
         <>

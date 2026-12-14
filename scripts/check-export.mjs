@@ -9,6 +9,18 @@ const pages = globSync("out/**/*.html");
 assert.ok(pages.includes("out/index.html"));
 const feeds = ["rss", "atom"].map((type) => read("out/blog/" + type + ".xml"));
 const sitemap = read("out/sitemap.xml");
+const locations = Array.from(
+    sitemap.matchAll(/<loc>([^<]+)<\/loc>/g),
+    (match) => match[1],
+);
+assert.ok(locations.length > 0, "Empty sitemap");
+for (const url of locations) {
+    const file = join("out", new URL(url).pathname, "index.html");
+    const head = read(file).split("</head>", 1)[0];
+    const links = head.match(/<link\b[^>]*\brel="canonical"[^>]*>/g) ?? [];
+    assert.equal(links.length, 1, `Expected one canonical link in ${file}`);
+    assert.equal(links[0].match(/\bhref="([^"]+)"/)?.[1], url, file);
+}
 const projects = read("out/projects/index.html");
 assert.ok(sitemap.includes("/projects/</loc>"));
 for (const [, id] of read("out/index.html").matchAll(
@@ -138,7 +150,7 @@ for (const file of pages) {
 console.log(
     "Checked",
     checked.size,
-    "responsive variants, links, post visibility, RSS, Atom and sitemap across",
+    "responsive variants, links, post visibility, RSS, Atom, sitemap and canonical URLs across",
     pages.length,
     "pages",
 );
