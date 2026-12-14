@@ -60,6 +60,8 @@ The companion reads the active editor path for this workspace from Zed Stable's 
 
 Publish **out/** with directory index support. Keep the `_next` folder and `.nojekyll`. There is no production Node server. The public feeds remain at `/blog/rss.xml` and `/blog/atom.xml`.
 
+Cloudflare Pages uses Node 24 and Bun 1.3.1, installs dependencies automatically, and runs `bun run build` with build caching enabled. Sharp stores generated images under `.next/cache/site-media/` for reuse across builds. Changing the source bytes, resize or encoding options, or Sharp library versions creates a new entry. Only images requested by the current export are published. Run `node --test scripts/image-cache.test.mjs` to check reuse and invalidation.
+
 The scripts use Next's webpack mode for the local Markdown loader, development file watching and the browser polyfills needed by the iMessage demo.
 
 ## Chess sticker tests

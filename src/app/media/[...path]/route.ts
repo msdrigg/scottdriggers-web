@@ -1,6 +1,6 @@
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
-import sharp from "sharp";
+import { renderImage } from "@/lib/image-cache";
 import {
     coverPath,
     formats,
@@ -56,13 +56,14 @@ export async function GET(
     const { variants } = await responsiveImages();
     const variant = variants.get(url);
     if (variant) {
-        const image = sharp(variant.source)
-            .autoOrient()
-            .resize({ width: variant.width, withoutEnlargement: true });
-        const bytes =
-            variant.format === "avif"
-                ? await image.avif({ quality: 60, effort: 4 }).toBuffer()
-                : await image.webp({ quality: 85 }).toBuffer();
+        const bytes = await renderImage(variant.source, {
+            resize: { width: variant.width, withoutEnlargement: true },
+            format: variant.format,
+            options:
+                variant.format === "avif"
+                    ? { quality: 60, effort: 4 }
+                    : { quality: 85 },
+        });
         return new Response(new Uint8Array(bytes), {
             headers: { "Content-Type": "image/" + variant.format },
         });
@@ -73,12 +74,11 @@ export async function GET(
     const ext = file.split(".").pop();
     const type = ext === "svg" ? "svg+xml" : ext === "jpg" ? "jpeg" : ext;
     const bytes = cover
-        ? await sharp(cover.source)
-              .autoOrient()
-              .resize(cover.width, cover.width / 2)
-              .flatten({ background: "#11171f" })
-              .toFormat(cover.format === "jpg" ? "jpeg" : cover.format)
-              .toBuffer()
+        ? await renderImage(cover.source, {
+              resize: { width: cover.width, height: cover.width / 2 },
+              flatten: { background: "#11171f" },
+              format: cover.format === "jpg" ? "jpeg" : cover.format,
+          })
         : readFileSync(original!);
     return new Response(new Uint8Array(bytes), {
         headers: { "Content-Type": "image/" + type },
