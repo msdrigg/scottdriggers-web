@@ -24,20 +24,27 @@ const source = "---\ntitle: Test\nslug: test\n---\n\nBody";
 function repository() {
   const writes = [];
   const api = async (path, body, method) => {
-    if (path === "/commits/main")
-      return { sha: "HEAD", commit: { tree: { sha: "root" } } };
     if (path === "/graphql")
       return {
         data: {
           repository: {
-            object: {
-              entries: [
-                {
-                  name: "draft-test",
-                  oid: "rev",
-                  object: { entries: [{ name: "index.mdx" }] },
+            ref: {
+              target: {
+                oid: "HEAD",
+                tree: { oid: "root" },
+                file: {
+                  oid: "blog",
+                  object: {
+                    entries: [
+                      {
+                        name: "draft-test",
+                        oid: "rev",
+                        object: { entries: [{ name: "index.mdx" }] },
+                      },
+                    ],
+                  },
                 },
-              ],
+              },
             },
             p0: { text: source },
           },
@@ -180,4 +187,28 @@ test("only an authenticated registration can mint a repo-scoped app token", asyn
   assert.equal(result.status, 303);
   assert.equal(kv.get("app").includes("PRIVATE KEY"), false);
   assert.equal((await installation(env)).token, "short-lived");
+});
+
+test("unchanged blog trees reuse post contents but update the parent commit", async () => {
+  const { readBlog } = await import("../github.js");
+  const { api } = repository();
+  let tip = "before";
+  let reads = 0;
+  const fetchSnapshot = () =>
+    readBlog(async (path, body) => {
+      const result = await api(path, body);
+      const commit = result.data.repository.ref.target;
+      commit.oid = tip;
+      commit.file.oid = "same-blog-tree";
+      commit.tree.oid = tip + "-root";
+      if (body.query.includes("p0:")) reads++;
+      return result;
+    });
+  await fetchSnapshot();
+  tip = "after";
+  const latest = await fetchSnapshot();
+  assert.equal(reads, 1);
+  assert.equal(latest.head, "after");
+  assert.equal(latest.tree, "after-root");
+  assert.equal(latest.posts[0].source, source);
 });

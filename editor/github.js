@@ -42,25 +42,35 @@ export function github(token) {
     return result;
   };
 }
+let lastBlog;
 // Resolve every post and its directory revision at the same branch snapshot.
 export async function readBlog(api) {
-  const commit = await api("/commits/main");
   const { data } = await api("/graphql", {
     query: `{
     repository(owner:"msdrigg",name:"scottdriggers-web") {
-      object(expression:"${commit.sha}:blog") { ... on Tree {
-        entries { name oid object { ... on Tree { entries { name } } } }
-      } }
+      ref(qualifiedName:"refs/heads/main") {
+        target { ... on Commit {
+          oid tree { oid }
+          file(path:"blog") { oid object { ... on Tree {
+            entries { name oid object { ... on Tree { entries { name } } } }
+          } } }
+        } }
+      }
     }
   }`,
   });
-  const dirs = data.repository.object.entries.filter((dir) =>
+  const commit = data.repository.ref.target;
+  const snapshot = { head: commit.oid, tree: commit.tree.oid };
+  // Reuse only immutable content. Always resolve the actual branch tip for saves.
+  if (lastBlog?.oid === commit.file.oid)
+    return { ...snapshot, posts: lastBlog.posts };
+  const dirs = commit.file.object.entries.filter((dir) =>
     dir.object?.entries?.some((e) => /^index\.mdx?$/.test(e.name)),
   );
   const indices = dirs.map((dir, i) => {
     const file = dir.object.entries.find((e) => /^index\.mdx?$/.test(e.name));
     const path = JSON.stringify(
-      commit.sha + ":blog/" + dir.name + "/" + file.name,
+      commit.oid + ":blog/" + dir.name + "/" + file.name,
     );
     return `p${i}:object(expression:${path}){ ... on Blob { isTruncated text } }`;
   });
@@ -88,7 +98,8 @@ export async function readBlog(api) {
       ...postFolder(dir.name, meta),
     });
   }
-  return { head: commit.sha, tree: commit.commit.tree.sha, posts };
+  lastBlog = { oid: commit.file.oid, posts };
+  return { ...snapshot, posts };
 }
 function conflict() {
   throw new Problem(

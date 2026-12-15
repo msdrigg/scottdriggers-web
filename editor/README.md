@@ -1,14 +1,14 @@
 # Blog editor
 
-Visit https://edit.scottdriggers.com/ and sign in through Cloudflare Access. Use the GitHub App wizard once as the repository owner and install on **Only select repositories → scottdriggers-web**. The app needs repository Contents read/write. The Worker requests short-lived tokens for this repository alone.
+Visit https://edit.scottdriggers.com/ and sign in through Cloudflare Access. For passkeys, choose **Sign in with a passkey → Don’t have a passkey? Set one up** and verify by email. The email code remains available as a fallback. Use the GitHub App wizard once as the repository owner and install on **Only select repositories → scottdriggers-web**. The app needs repository Contents read/write. The Worker requests short-lived tokens for this repository alone.
 
 Open https://scottdriggers.com/blog/?author=1 to enable author links in the current browser. **Hide controls** disables them. This flag only displays links. Cloudflare Access and the Worker both enforce authentication.
 
 ## Writing
 
-Write and Source share a CodeMirror document and undo history. Source exposes the frontmatter separately. Preview renders Markdown and shows MDX as text without executing code. Use the Next development server for interactive previews. Tap a standalone image to edit alt text, corners or first-photo cover status.
+Write and Source share a CodeMirror document and undo history. Source exposes the frontmatter separately. Write and Source highlight MDX imports, standalone JSX and JS/TS fences. Preview hides imports and displays placeholders for standalone components without executing code. Use the Next development server for interactive previews. Tap a standalone image to edit alt text, corners or first-photo cover status.
 
-Text is backed up on each change in this browser. Processed photos and the last post list are stored in IndexedDB. After a successful online load, the cached shell supports offline writing. Uploads and commits require a connection. Local changes do not sync between devices or survive clearing browser storage. Sign out clears the cached library but retains unsaved work. Use a trusted device.
+Text is backed up on each change in this browser. Processed photos and the last post list are stored in IndexedDB. After a successful online load, the cached shell supports offline writing. On later visits the editor opens the cached document while checking GitHub for updates. If the post changed elsewhere, it offers to reload without replacing unsaved work. Uploads and commits require a connection. Local changes do not sync between devices or survive clearing browser storage. Sign out clears the cached library but retains unsaved work. Use a trusted device.
 
 Save commits to main, including referenced uploads. Published post saves trigger a site rebuild. New posts start as Markdown drafts. **The GitHub repository is public, including drafts and photos.** Publish moves a draft subtree to a dated directory. A future date will still publish immediately. The GitHub commit link confirms the save, not the success of the Pages build.
 

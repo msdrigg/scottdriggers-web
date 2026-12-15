@@ -7,10 +7,25 @@
       content="width=device-width,initial-scale=1,viewport-fit=cover"
     />
     <meta name="theme-color" content="#11171f" />
+    <style>
+      body {
+        margin: 0;
+        background: #11171f;
+        color: #e7ecf3;
+      }
+    </style>
     <title>Blog editor · Scott Driggers</title>
   </head>
   <body>
-    <main><p>Opening your notebook…</p></main>
+    <main class="skeleton" aria-label="Loading posts">
+      <header><span>Scott Driggers</span><span>Blog</span></header>
+      <section>
+        <h1>Posts</h1>
+        <div></div>
+        <div></div>
+        <div></div>
+      </section>
+    </main>
     <script type="module" src="/main.js"></script>
   </body>
 </html>

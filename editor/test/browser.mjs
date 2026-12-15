@@ -72,11 +72,25 @@ try {
         ],
         head: "abc",
       };
+      const mdx = "2020-04-04-double-pendulum-visualization";
+      const demo = readFileSync("../blog/" + mdx + "/index.mdx", "utf8");
+      blog.posts.push({
+        folder: mdx,
+        filename: "index.mdx",
+        title: split(demo).data.title,
+        source: demo,
+        revision: "m1",
+        date: "2020-04-04",
+      });
+      let hold;
       let failure = 0,
         pending = false,
         saves = 0;
       respond = async (url, req) => {
-        if (url.endsWith("/posts")) return { json: blog };
+        if (url.endsWith("/posts")) {
+          if (hold) await hold;
+          return { json: blog };
+        }
         if (url.endsWith("/photo"))
           return { path: "../public/img/scott-hiking.webp" };
         saves++;
@@ -113,6 +127,55 @@ try {
       await click("[data-mode=Preview]");
       await click("[data-mode=Write]");
       assert.equal(await page.locator("#save").isDisabled(), true);
+      await click(".back");
+      await page.locator(".row").first().waitFor();
+      await shot("list");
+      let resume;
+      hold = new Promise((resolve) => {
+        resume = resolve;
+      });
+      const started = performance.now();
+      await page.goto(base + "?post=" + mdx, { waitUntil: "domcontentloaded" });
+      await content.waitFor();
+      console.log(
+        "Cached MDX visible while GitHub is blocked",
+        Math.round(performance.now() - started),
+        "ms",
+      );
+      await page.locator(".js-keyword").first().waitFor();
+      await shot("mdx");
+      assert.ok(
+        await content.evaluate((el) => el.clientWidth > innerWidth * 0.88),
+      );
+
+      assert.equal(
+        await page
+          .locator(".js-keyword")
+          .first()
+          .evaluate((el) => getComputedStyle(el).color),
+        "rgb(219, 179, 255)",
+      );
+      for (
+        let i = 0;
+        i < 8 && !(await page.locator(".jsx-name").count());
+        i++
+      ) {
+        await page.evaluate(() => window.scrollBy(0, innerHeight * 0.7));
+        await page.waitForTimeout(90);
+      }
+      await page.locator(".jsx-name").first().waitFor();
+      await page.evaluate(() => window.scrollTo(0, 0));
+      await click("[data-mode=Preview]");
+      await page.locator(".componentPreview").first().waitFor();
+      assert.ok(
+        !(await page.locator("article").innerText()).includes("import {"),
+      );
+      await page.evaluate(() => window.scrollTo(0, 0));
+      await click("[data-mode=Source]");
+      await page.locator(".js-keyword").first().waitFor();
+      await shot("source");
+      resume();
+      hold = null;
       await click(".back");
       await click(".primary");
       await page.fill("#title", "Travel");

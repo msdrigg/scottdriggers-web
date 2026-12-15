@@ -31,7 +31,10 @@ self.addEventListener("fetch", (event) => {
     !assets.includes(url.pathname)
   )
     return;
+  // Hashed assets are immutable. Keep the document behind the network Access check.
   event.respondWith(
-    fetch(event.request).catch(() => caches.match(url.pathname)),
+    url.pathname === "/"
+      ? fetch(event.request).catch(() => caches.match("/"))
+      : caches.match(url.pathname).then((hit) => hit || fetch(event.request)),
   );
 });

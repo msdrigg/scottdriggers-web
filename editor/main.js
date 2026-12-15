@@ -19,8 +19,9 @@ import {
   CloudUpload,
   LogOut,
 } from "lucide";
-import { split, slugify, changeFields, template } from "./post.js";
-import { writer, preview } from "./writing.js";
+function loadWriter() {
+  return Promise.all([import("./post.js"), import("./writing.js")]);
+}
 
 const $ = (s) => document.querySelector(s);
 const root = $("main");
@@ -35,7 +36,13 @@ const escape = (s) =>
     .replaceAll('"', "&quot;");
 const prefix = "editor-v1:";
 const params = new URLSearchParams(location.search);
+if (params.has("new")) {
+  params.delete("new");
+  params.set("post", "new-" + crypto.randomUUID());
+  history.replaceState(null, "", "/?" + params);
+}
 const key = params.get("post");
+const modules = key ? loadWriter() : null;
 let blog;
 async function api(path, options = {}) {
   const res = await fetch("/api/" + path, {
@@ -84,6 +91,7 @@ function library() {
   const rows = blog.posts
     .filter((p) => !local.some((v) => v.folder === p.folder))
     .sort((a, b) => (b.date || "").localeCompare(a.date || ""));
+  root.className = "library";
   function list(title, items) {
     if (!items.length) return "";
     return (
@@ -93,7 +101,7 @@ function library() {
       items
         .map(
           (p) =>
-            `<a class="row" href="${link(p.id || p.folder)}"><span>${escape(p.title || "Untitled")}</span><small>${p.id ? "On device" : p.date || p.filename}</small>${icon(ArrowUpRight)}</a>`,
+            `<a class="row" href="${link(p.id || p.folder)}"><span>${escape(p.title || "Untitled")}</span><small>${p.id ? "On device" : p.date || p.filename.replace("index.", "").toUpperCase()}</small>${icon(ArrowUpRight)}</a>`,
         )
         .join("")
     );
@@ -108,7 +116,12 @@ function library() {
     "Published",
     rows.filter((p) => !p.draft),
   )}</section>`;
+  root.onpointerover = () => {
+    loadWriter();
+    root.onpointerover = null;
+  };
   $("#logout").onclick = async () => {
+    refreshActive = false;
     await del("library");
     location.assign("/cdn-cgi/access/logout");
   };
@@ -119,6 +132,8 @@ async function readPhoto(name) {
   return stored && new Blob([stored.bytes], { type: stored.type });
 }
 async function edit() {
+  const [{ split, slugify, changeFields, template }, { writer, preview }] =
+    await modules;
   let recovered = JSON.parse(localStorage.getItem(prefix + key));
   const original = blog.posts.find((p) => p.folder === key);
   if (!original && !recovered && !/^new-[a-f0-9-]{36}$/.test(key)) {
@@ -167,12 +182,13 @@ async function edit() {
     undo: Undo2,
     redo: Redo2,
   };
+  root.className = "writing";
   root.innerHTML = `<header>
   <a class="back" aria-label="All posts" href="/">${icon(ArrowLeft)}<span>Posts</span></a>
   <nav>${["Write", "Source", "Preview"].map((m) => `<button data-mode="${m}">${m}</button>`).join("")}</nav>
   <button class="primary" id="save">Save</button></header>
   <section>
-  <div class="line meta"><span id="state"></span><span id="count"></span>
+  <div class="line meta"><span id="state"></span><span id="count"></span><span class="filetype">${post.filename === "index.mdx" ? "MDX" : "Markdown"}</span>
   <button id="settings">${icon(SlidersHorizontal)} Details</button>
   <button id="publish">Publish…</button></div>
   <p id="notice" role="alert" hidden></p>
@@ -200,6 +216,10 @@ async function edit() {
     el.style.height = "auto";
     el.style.height = el.scrollHeight + 3 + "px";
   };
+  new ResizeObserver(() => {
+    resize(title);
+    if (mode === "Source") resize(raw);
+  }).observe($("header"));
   function fields() {
     const { data } = split(raw.value);
     title.value = data.title || "";
@@ -216,6 +236,8 @@ async function edit() {
     }
   });
   function update() {
+    root.dataset.draft = String(post.draft);
+    root.dataset.dirty = String(dirty);
     $("#state").textContent = post.draft ? "Draft" : "Published";
     $("#count").textContent = (body.match(/\S+/g) || []).length + " words";
     $("#publish").hidden = !post.draft;
@@ -280,6 +302,7 @@ async function edit() {
     },
     upload,
     () => save(),
+    post.filename === "index.mdx",
   );
   for (const [name, fn] of Object.entries(editor.commands))
     $("#" + name).onclick = fn;
@@ -333,10 +356,11 @@ async function edit() {
     $("article").hidden = mode !== "Preview";
     $("#editor").hidden = $("#tools").hidden = mode === "Preview";
     if (mode === "Preview") {
-      $("article").innerHTML =
-        (post.filename === "index.mdx"
-          ? "<small>MDX source shown for interactive components</small>"
-          : "") + preview(body, resolve);
+      $("article").innerHTML = preview(
+        body,
+        resolve,
+        post.filename === "index.mdx",
+      );
     } else editor.mode(mode === "Source");
     resize(title);
     resize(raw);
@@ -534,6 +558,7 @@ async function edit() {
         form.set(name, blob);
       }
       const result = await api("save", { method: "POST", body: form });
+      refreshActive = false;
       blog.posts = blog.posts.filter((p) => p.folder !== post.folder);
       post = result.post;
       blog.head = result.head;
@@ -561,30 +586,73 @@ async function edit() {
     }
   }
 }
+// The cache controls first paint only. A save always resolves main again.
+let refreshActive = true;
 async function start() {
-  if (params.has("new")) {
-    location.replace(link("new-" + crypto.randomUUID()));
-    return;
-  }
-  let offline = false;
-  try {
-    blog = await api("posts");
-    if (blog.setup || blog.install) return setup(root, blog.install, api);
-    await set("library", blog).catch(() => {});
-  } catch (e) {
-    if (e.status === 401) {
+  const latest = api("posts").then(
+    (data) => ({ data }),
+    (error) => ({ error }),
+  );
+  const cached = await get("library").catch(() => null);
+  const usable =
+    cached &&
+    (!key ||
+      cached.posts.some((p) => p.folder === key) ||
+      key.startsWith("new-") ||
+      localStorage.getItem(prefix + key));
+  if (usable) blog = cached;
+  else {
+    const { data, error } = await latest;
+    if (error) {
+      if (error.status !== 401) throw error;
       root.innerHTML =
         '<section><h1>Blog editor</h1><button class="primary">Sign in again</button></section>';
       $("button").onclick = login;
       return;
     }
-    if (e.status && e.status < 500) throw e;
-    blog = await get("library");
-    if (!blog) throw e;
-    offline = true;
+    if (data.setup || data.install) {
+      root.className = "";
+      return setup(root, data.install, api);
+    }
+    blog = data;
+    set("library", blog).catch(() => {});
   }
-  if (!key) library();
-  else if (navigator.locks) {
+  async function refresh() {
+    if (!usable) return;
+    const { data, error } = await latest;
+    if (!refreshActive) return;
+    if (error) {
+      if (error.status === 401) message(error.message, "Sign in", login);
+      else message("Offline · Changes are stored on this device.");
+      return;
+    }
+    if (!data.posts) {
+      message("Reconnect GitHub to save.", "Connect", login);
+      return;
+    }
+    if (data.head === blog.head) return;
+    await set("library", data).catch(() => {});
+    if (!refreshActive) return;
+    if (!key) {
+      blog = data;
+      library();
+      return;
+    }
+    const previous = blog.posts.find((p) => p.folder === key);
+    if (
+      previous &&
+      previous.revision !== data.posts.find((p) => p.folder === key)?.revision
+    )
+      message(
+        "GitHub has a newer version. Local changes will be kept.",
+        "Reload",
+        login,
+      );
+  }
+  if (!key) {
+    library();
+    await refresh();
+  } else if (navigator.locks) {
     await navigator.locks.request(
       prefix + key,
       { ifAvailable: true },
@@ -597,18 +665,22 @@ async function start() {
           return;
         }
         await edit();
-        if (offline) message("Offline · Changes are stored on this device.");
+        await refresh();
         await new Promise((resolve) =>
           addEventListener("pagehide", resolve, { once: true }),
         );
       },
     );
-  } else await edit();
+  } else {
+    await edit();
+    await refresh();
+  }
 }
 addEventListener("pageshow", (e) => {
   if (e.persisted) location.reload();
 });
 start().catch((e) => {
+  root.className = "";
   root.innerHTML =
     "<section><h1>Couldn’t open editor</h1><p></p><a href='/'>Back to posts</a></section>";
   $("p").textContent = e.message;

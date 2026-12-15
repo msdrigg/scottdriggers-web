@@ -21,6 +21,7 @@ import {
   HighlightStyle,
 } from "@codemirror/language";
 import { tags } from "@lezer/highlight";
+import { mdxBlocks, codeLanguage, previewMdx } from "./mdx.js";
 import MarkdownIt from "markdown-it";
 
 class Photo extends WidgetType {
@@ -56,10 +57,38 @@ class Photo extends WidgetType {
     return img;
   }
 }
+const codeLines = EditorView.decorations.compute(["doc"], (state) => {
+  const marks = [];
+  syntaxTree(state).iterate({
+    enter(node) {
+      if (node.name === "Script" || node.name === "FencedCode") {
+        const last = state.doc.lineAt(node.to).number;
+        for (let i = state.doc.lineAt(node.from).number; i <= last; i++) {
+          marks.push(
+            Decoration.line({ class: "codeLine" }).range(
+              state.doc.line(i).from,
+            ),
+          );
+        }
+        return false;
+      }
+    },
+  });
+  return Decoration.set(marks, true);
+});
 function live(resolve) {
   function decorate(state) {
     const marks = [];
     const { from, to } = state.selection.main;
+    for (let i = 1; i <= state.doc.lines; i++) {
+      const line = state.doc.line(i);
+      if (line.length === 0)
+        marks.push(Decoration.line({ class: "empty" }).range(line.from));
+      if (
+        /^(?:<!--\s*truncate\s*-->|\{\/\*\s*truncate\s*\*\/\})$/.test(line.text)
+      )
+        marks.push(Decoration.line({ class: "marker" }).range(line.from));
+    }
     syntaxTree(state).iterate({
       enter(node) {
         const line = state.doc.lineAt(node.from);
@@ -123,7 +152,15 @@ function live(resolve) {
   });
 }
 
-export function writer(parent, doc, resolve, changed, paste, save) {
+export function writer(
+  parent,
+  doc,
+  resolve,
+  changed,
+  paste,
+  save,
+  mdx = false,
+) {
   const style = new Compartment();
   const writing = [
     live(resolve),
@@ -138,11 +175,15 @@ export function writer(parent, doc, resolve, changed, paste, save) {
       doc,
       extensions: [
         history(),
-        markdown({ extensions: GFM }),
+        codeLines,
+        markdown({
+          extensions: mdx ? [GFM, mdxBlocks] : GFM,
+          codeLanguages: codeLanguage,
+        }),
         syntaxHighlighting(
           HighlightStyle.define([
             {
-              tag: [tags.link, tags.url, tags.keyword, tags.labelName],
+              tag: [tags.link, tags.url, tags.labelName],
               color: "#98c0ff",
             },
             {
@@ -154,6 +195,16 @@ export function writer(parent, doc, resolve, changed, paste, save) {
               color: "#9ddabb",
               fontFamily: "var(--mono)",
               fontSize: ".92em",
+            },
+            { tag: tags.keyword, class: "js-keyword" },
+            { tag: [tags.name, tags.variableName], color: "#9ccfff" },
+            { tag: tags.tagName, class: "jsx-name" },
+            { tag: [tags.attributeName, tags.propertyName], color: "#ffc184" },
+            { tag: [tags.bool, tags.number, tags.null], color: "#f4a8bc" },
+            { tag: tags.attributeValue, color: "#a8dfb6" },
+            {
+              tag: [tags.angleBracket, tags.brace, tags.operator],
+              color: "#adbbd3",
             },
             { tag: tags.strong, fontWeight: "700" },
             { tag: tags.emphasis, fontStyle: "italic" },
@@ -228,8 +279,9 @@ export function writer(parent, doc, resolve, changed, paste, save) {
     },
   };
 }
-export function preview(body, resolve) {
+export function preview(body, resolve, mdx = false) {
   const md = new MarkdownIt({ html: false });
+  if (mdx) previewMdx(md);
   md.renderer.rules.image = (tokens, i) => {
     const t = tokens[i],
       url = resolve(t.attrGet("src"));
