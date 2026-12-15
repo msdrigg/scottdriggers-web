@@ -1,3 +1,4 @@
+import { dateLabel, draftDate, newestFirst } from "./dates.js";
 import { setup } from "./setup.js";
 import "./style.css";
 import { get, set, del } from "idb-keyval";
@@ -81,6 +82,25 @@ function message(text, action, handler) {
 function link(id) {
   return "/?post=" + encodeURIComponent(id);
 }
+function decision(title, description, action, onAccept, danger = false) {
+  const box = document.createElement("dialog");
+  box.className = "decision";
+  box.setAttribute("aria-labelledby", "decisionTitle");
+  box.innerHTML = `<h2 id="decisionTitle"></h2><p></p><form class="line" method="dialog">
+  <button value="cancel" autofocus>Keep editing</button>
+  <button value="accept" class="primary"> </button></form>`;
+  box.querySelector("h2").textContent = title;
+  box.querySelector("p").textContent = description;
+  const accept = box.querySelector(".primary");
+  accept.textContent = action;
+  accept.classList.toggle("danger", danger);
+  box.onclose = () => {
+    box.remove();
+    if (box.returnValue === "accept") onAccept();
+  };
+  root.append(box);
+  box.showModal();
+}
 function library() {
   const local = Object.keys(localStorage)
     .filter((k) => k.startsWith(prefix))
@@ -88,9 +108,19 @@ function library() {
       ...JSON.parse(localStorage[k]),
       id: k.slice(prefix.length),
     }));
-  const rows = blog.posts
-    .filter((p) => !local.some((v) => v.folder === p.folder))
-    .sort((a, b) => (b.date || "").localeCompare(a.date || ""));
+  const rows = [
+    ...local,
+    ...blog.posts.filter((p) => !local.some((v) => v.folder === p.folder)),
+  ].sort(newestFirst);
+  function rowInfo(p) {
+    const day = draftDate(p.date);
+    const label = day
+      ? `<time datetime="${day}">${dateLabel(day)}</time>`
+      : p.draft
+        ? "Undated"
+        : "";
+    return (p.id ? '<span class="local">On device</span>' : "") + label;
+  }
   root.className = "library";
   function list(title, items) {
     if (!items.length) return "";
@@ -101,7 +131,7 @@ function library() {
       items
         .map(
           (p) =>
-            `<a class="row" href="${link(p.id || p.folder)}"><span>${escape(p.title || "Untitled")}</span><small>${p.id ? "On device" : p.date || p.filename.replace("index.", "").toUpperCase()}</small>${icon(ArrowUpRight)}</a>`,
+            `<a class="row" href="${link(p.id || p.folder)}"><span>${escape(p.title || "Untitled")}</span><small>${rowInfo(p)}</small>${icon(ArrowUpRight)}</a>`,
         )
         .join("")
     );
@@ -109,12 +139,17 @@ function library() {
   root.innerHTML = `<header><a href="https://scottdriggers.com/blog/?author=1">Scott Driggers ↗</a><button id="logout">Sign out ${icon(LogOut)}</button></header>
   <section><div class="line"><h1>Posts</h1><a class="primary" href="${link("new-" + crypto.randomUUID())}">${icon(Plus)} New post</a></div>
   <p id="notice" role="alert" hidden></p>
-  ${list("Unsaved changes", local)}${list(
+  ${list(
     "Drafts",
     rows.filter((p) => p.draft),
-  )}${list(
+  )}
+  ${list(
+    "Unsaved changes",
+    rows.filter((p) => !p.draft && p.id),
+  )}
+  ${list(
     "Published",
-    rows.filter((p) => !p.draft),
+    rows.filter((p) => !p.draft && !p.id),
   )}</section>`;
   root.onpointerover = () => {
     loadWriter();
@@ -188,7 +223,7 @@ async function edit() {
   <nav>${["Write", "Source", "Preview"].map((m) => `<button data-mode="${m}">${m}</button>`).join("")}</nav>
   <button class="primary" id="save">Save</button></header>
   <section>
-  <div class="line meta"><span id="state"></span><span id="count"></span><span class="filetype">${post.filename === "index.mdx" ? "MDX" : "Markdown"}</span>
+  <div class="line meta"><span id="state"></span><time hidden id="postDate"></time><span id="count"></span><span class="filetype">${post.filename === "index.mdx" ? "MDX" : "Markdown"}</span>
   <button id="settings">${icon(SlidersHorizontal)} Details</button>
   <button id="publish">Publish…</button></div>
   <p id="notice" role="alert" hidden></p>
@@ -239,6 +274,14 @@ async function edit() {
     root.dataset.draft = String(post.draft);
     root.dataset.dirty = String(dirty);
     $("#state").textContent = post.draft ? "Draft" : "Published";
+    const date = draftDate(post.date);
+    const time = $("#postDate");
+    time.hidden = !date;
+    if (date) {
+      time.dateTime = date;
+      time.textContent = dateLabel(date);
+    }
+
     $("#count").textContent = (body.match(/\S+/g) || []).length + " words";
     $("#publish").hidden = !post.draft;
     $("#confirm").disabled = $("#publish").disabled = busy || uploading;
@@ -375,14 +418,20 @@ async function edit() {
       "Restored your unsaved changes from this device.",
       "Discard local edits",
       () => {
-        if (
-          !confirm(
-            "Discard all local changes to this post? This cannot be undone.",
-          )
-        )
-          return;
-        localStorage.removeItem(prefix + key);
-        location.replace(original ? link(key) : "/");
+        if (busy || uploading) return;
+        decision(
+          "Discard local edits?",
+          original
+            ? "This removes your local changes and reopens the saved post. The GitHub version stays unchanged."
+            : "This removes the unsaved draft from this device. You can’t undo this.",
+          "Discard edits",
+          () => {
+            localStorage.removeItem(prefix + key);
+            unsafe = false;
+            location.replace(original ? link(key) : "/");
+          },
+          true,
+        );
       },
     );
   window.addEventListener("beforeunload", (e) => {
@@ -468,11 +517,11 @@ async function edit() {
     };
     photoEditor.showModal();
   });
-  $("#date").value = new Date(
-    Date.now() - new Date().getTimezoneOffset() * 60000,
-  )
-    .toISOString()
-    .slice(0, 10);
+  $("#date").value =
+    draftDate(post.date) ??
+    new Date(Date.now() - new Date().getTimezoneOffset() * 60000)
+      .toISOString()
+      .slice(0, 10);
   $("#publish").onclick = () => dialog.showModal();
   $("#cancel").onclick = () => dialog.close();
   $("#confirm").onclick = () => {
@@ -508,18 +557,18 @@ async function edit() {
       message(
         "Compare below, merge edits into your copy, then",
         "Use latest revision as base",
-        () => {
-          if (
-            !confirm(
-              "Your next save will replace this GitHub version with your local text. Have you merged the changes?",
-            )
-          )
-            return;
-          post.revision = remote.revision;
-          backup();
-          box.remove();
-          message("Review your changes and save.");
-        },
+        () =>
+          decision(
+            "Use the latest revision?",
+            "Your next save will replace this GitHub version with your local text. Merge any changes you want to keep first.",
+            "Use latest revision",
+            () => {
+              post.revision = remote.revision;
+              backup();
+              box.remove();
+              message("Review your changes and save.");
+            },
+          ),
       );
       $("#notice").after(box);
     } catch (e) {

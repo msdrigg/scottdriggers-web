@@ -3,6 +3,7 @@
   --paper: #11171f;
   --gutter: clamp(20px, 3.6vw, 64px);
   --bar-height: 68px;
+  --column: 728px;
   --ink: #e7ecf3;
   --muted: #a1aec1;
   --line: #303945;
@@ -29,9 +30,13 @@ h2 {
   display: none !important;
 }
 main {
+  max-width: 940px;
+  margin-inline: auto;
   padding: 0 var(--gutter) 86px;
 }
 section {
+  max-width: var(--column);
+  margin-inline: auto;
   padding-top: 26px;
 }
 header,
@@ -301,7 +306,7 @@ main[data-mode="Write"] #editor .cm-line.codeLine {
 }
 main[data-mode="Write"] #title,
 main[data-mode="Preview"] #title {
-  font-size: clamp(34px, 3.45vw, 54px);
+  font-size: clamp(34px, 3.45vw, 48px);
   letter-spacing: -0.029em;
 }
 a,
@@ -327,7 +332,6 @@ button {
 button:hover,
 a:hover {
   color: white;
-  background: var(--wash);
 }
 button:disabled {
   cursor: default;
@@ -360,7 +364,6 @@ nav [aria-pressed="true"] {
   min-height: 42px;
 }
 .primary:hover {
-  background: #bad5ff;
   color: #111b29;
 }
 #save {
@@ -560,7 +563,9 @@ footer {
   bottom: 0;
   left: 0;
   right: 0;
-  padding: 10px var(--gutter) calc(10px + env(safe-area-inset-bottom));
+  margin-inline: auto;
+  width: min(var(--column), 100% - 2 * var(--gutter));
+  padding: 10px 0 calc(10px + env(safe-area-inset-bottom));
   border-top: 1px solid var(--line);
   background: var(--paper);
   z-index: 3;
@@ -769,4 +774,55 @@ header::before {
 }
 .componentPreview small {
   margin-left: auto;
+}
+
+.cm-editor .markdownMark {
+  color: #93a2b7;
+}
+.cm-editor .imageReference {
+  font: 14px/1.55 var(--mono);
+  color: var(--muted);
+}
+#postDate,
+.row time {
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.row small {
+  display: grid;
+  text-align: right;
+  gap: 3px;
+}
+.row .local {
+  color: var(--blue);
+}
+.decision .line {
+  justify-content: flex-end;
+  gap: 10px;
+}
+.decision .danger {
+  background: #ffb3aa;
+  color: #38100f;
+}
+@media (max-width: 600px) {
+  .meta:has(#postDate:not([hidden])) #count {
+    display: none;
+  }
+  .library .row {
+    gap: 6px;
+  }
+  .library .row small {
+    font:
+      12px/1.35 -apple-system,
+      BlinkMacSystemFont,
+      sans-serif;
+  }
+}
+@media (max-width: 370px) {
+  .meta {
+    gap: 5px;
+  }
+  .meta button {
+    padding-inline: 4px;
+  }
 }

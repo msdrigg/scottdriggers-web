@@ -1,3 +1,4 @@
+import { draftDate } from "./dates.js";
 import { split, changeFields, slugify } from "./post.js";
 import { postFolder } from "../src/lib/post-folder.cjs";
 
@@ -88,6 +89,7 @@ export async function readBlog(api) {
     if (!source || blob.isTruncated)
       throw new Problem("Cannot load " + dir.name + " in full.", 502);
     const { data: meta } = split(source);
+    const state = postFolder(dir.name, meta);
     posts.push({
       folder: dir.name,
       revision: dir.oid,
@@ -95,7 +97,8 @@ export async function readBlog(api) {
       source,
       title: meta.title,
       shortUrl: meta.shortUrl,
-      ...postFolder(dir.name, meta),
+      ...state,
+      date: state.date ?? draftDate(meta.date),
     });
   }
   lastBlog = { oid: commit.file.oid, posts };
@@ -232,6 +235,7 @@ export async function save(api, input, images) {
       title: data.title,
       revision: subtree.sha,
       ...state,
+      date: state.date ?? draftDate(data.date),
     },
   };
 }

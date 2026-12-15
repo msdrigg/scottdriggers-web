@@ -79,7 +79,6 @@ const codeLines = EditorView.decorations.compute(["doc"], (state) => {
 function live(resolve) {
   function decorate(state) {
     const marks = [];
-    const { from, to } = state.selection.main;
     for (let i = 1; i <= state.doc.lines; i++) {
       const line = state.doc.line(i);
       if (line.length === 0)
@@ -92,7 +91,6 @@ function live(resolve) {
     syntaxTree(state).iterate({
       enter(node) {
         const line = state.doc.lineAt(node.from);
-        const active = from <= state.doc.lineAt(node.to).to && to >= line.from;
         if (node.name === "Image") {
           const match = /^!\[([^\]]*)\]\(([^ )]+)\)$/.exec(
             state.sliceDoc(node.from, node.to),
@@ -100,38 +98,29 @@ function live(resolve) {
           const src = match && resolve(match[2]);
           if (src && node.from === line.from && node.to === line.to) {
             const widget = new Photo(src, match[1], node.from);
-            if (!active)
-              marks.push(
-                Decoration.replace({ widget, block: true }).range(
-                  node.from,
-                  node.to,
-                ),
-              );
-            else
-              marks.push(
-                Decoration.widget({ widget, block: true, side: 1 }).range(
-                  node.to,
-                ),
-              );
+            marks.push(
+              Decoration.line({ class: "imageReference" }).range(line.from),
+            );
+            marks.push(
+              Decoration.widget({ widget, block: true, side: 1 }).range(
+                node.to,
+              ),
+            );
           }
         }
         if (/^ATXHeading/.test(node.name)) {
           marks.push(Decoration.line({ class: "heading" }).range(line.from));
         }
+        // Keep the delimiters in the layout regardless of caret position.
         if (
-          !active &&
           /^(HeaderMark|EmphasisMark|CodeMark|StrikethroughMark)$/.test(
             node.name,
           )
         ) {
           marks.push(
-            Decoration.replace({}).range(
+            Decoration.mark({ class: "markdownMark" }).range(
               node.from,
-              node.to +
-                (node.name === "HeaderMark" &&
-                state.sliceDoc(node.to, node.to + 1) === " "
-                  ? 1
-                  : 0),
+              node.to,
             ),
           );
         }
@@ -142,9 +131,7 @@ function live(resolve) {
   return StateField.define({
     create: decorate,
     update(value, t) {
-      return t.docChanged ||
-        t.selection ||
-        syntaxTree(t.startState) !== syntaxTree(t.state)
+      return t.docChanged || syntaxTree(t.startState) !== syntaxTree(t.state)
         ? decorate(t.state)
         : value;
     },

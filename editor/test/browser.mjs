@@ -67,6 +67,7 @@ try {
             folder,
             title: split(source).data.title,
             revision: "r1",
+            date: "2026-09-08",
             filename: "index.md",
           },
         ],
@@ -82,6 +83,24 @@ try {
         revision: "m1",
         date: "2020-04-04",
       });
+      for (const [title, date] of [
+        ["A note", null],
+        ["December draft", "2026-12-19"],
+        ["January draft", "2027-01-01"],
+      ]) {
+        blog.posts.push({
+          title,
+          date,
+          draft: true,
+          folder: (date || "draft") + "-draft",
+          revision: "draft",
+          filename: "index.md",
+          source:
+            "---\ntitle: " +
+            title +
+            "\ndraft: true\n---\n\n## A heading\n\nThis **bold** line should stay put.\n\nThe next paragraph.",
+        });
+      }
       let hold;
       let failure = 0,
         pending = false,
@@ -129,7 +148,61 @@ try {
       assert.equal(await page.locator("#save").isDisabled(), true);
       await click(".back");
       await page.locator(".row").first().waitFor();
+      const row = page.locator(".row").first();
+      assert.match(await row.innerText(), /January draft/);
+      assert.equal(await row.locator("time").innerText(), "Jan 1, 2027");
+      assert.match(
+        await page.locator(".row").nth(1).innerText(),
+        /December draft/,
+      );
+      assert.match(await page.locator(".row").nth(2).innerText(), /Undated/);
+      if (!mobile) {
+        await row.hover();
+        assert.equal(
+          await row.evaluate((el) => getComputedStyle(el).backgroundColor),
+          "rgba(0, 0, 0, 0)",
+        );
+      }
       await shot("list");
+      await row.click();
+      await content.waitFor();
+      assert.equal(await page.locator("#postDate").innerText(), "Jan 1, 2027");
+      await click("#publish");
+      assert.equal(await page.inputValue("#date"), "2027-01-01");
+      await click("#cancel");
+      const geometry = () =>
+        page
+          .locator(".cm-line")
+          .evaluateAll((lines) =>
+            lines.map((el) => [el.offsetTop, el.offsetHeight, el.textContent]),
+          );
+      const baseline = await geometry();
+      const bold = page.getByText("bold", { exact: true });
+      await bold.click();
+      assert.equal(
+        await bold.evaluate((el) => getComputedStyle(el).fontWeight),
+        "700",
+      );
+      assert.match(await content.innerText(), /\*\*bold\*\*/);
+      assert.deepEqual(await geometry(), baseline);
+      await click(".cm-line.heading");
+      assert.deepEqual(await geometry(), baseline);
+      await page.keyboard.insertText("temporary");
+      await page.reload();
+      await content.waitFor();
+      await click("#notice button");
+      await shot("discard");
+      await click(".decision [value=cancel]");
+      assert.match(await content.innerText(), /temporary/);
+      await click("#notice button");
+      await Promise.all([
+        page.waitForNavigation(),
+        click(".decision [value=accept]"),
+      ]);
+      await content.waitFor();
+      assert.doesNotMatch(await content.innerText(), /temporary/);
+      await click(".back");
+      await row.waitFor();
       let resume;
       hold = new Promise((resolve) => {
         resume = resolve;
@@ -145,7 +218,9 @@ try {
       await page.locator(".js-keyword").first().waitFor();
       await shot("mdx");
       assert.ok(
-        await content.evaluate((el) => el.clientWidth > innerWidth * 0.88),
+        await content.evaluate(
+          (el) => el.clientWidth === Math.min(728, innerWidth - 28),
+        ),
       );
 
       assert.equal(
@@ -230,8 +305,9 @@ try {
       await click("#save");
       await page.getByText("Compare", { exact: true }).click();
       await page.locator("details").waitFor();
-      page.once("dialog", (dialog) => dialog.accept());
       await click("#notice button");
+      await click(".decision [value=accept]");
+      await page.getByText("Review your changes and save.").waitFor();
       failure = 0;
       pending = true;
       await click("#save");
