@@ -152,6 +152,13 @@ try {
         }
       }
       await checkWidth("#title", "#tools", ".cm-content");
+      const writingBounds = await content.boundingBox();
+      if (!mobile) {
+        await page.setViewportSize({ width: 1800, height: 900 });
+        await checkWidth("#title", "#tools", ".cm-content");
+        assert.equal((await content.boundingBox()).width, writingBounds.width);
+        await page.setViewportSize({ width: 1280, height: 900 });
+      }
       await shot("article");
       await click("[data-mode=Source]");
       await checkWidth("#yaml", "#tools", ".cm-content");
@@ -177,6 +184,8 @@ try {
         );
       }
       const header = await page.locator(".library header").boundingBox();
+      assert.equal(header.x, writingBounds.x);
+      assert.equal(header.width, writingBounds.width);
       const brand = await page.locator(".library header a").boundingBox();
       for (const selector of ["h1", "h2", ".row", ".row > span"]) {
         const bounds = await page
