@@ -20,6 +20,8 @@ A stale revision blocks a save. Compare the current GitHub source, merge edits l
 
 ## Development and deployment
 
+Cloudflare automatically deploys the editor when changes to the editor or its shared dependencies are pushed to main.
+
 Install root dependencies first for Sharp and the shared folder parser. From this directory run:
 
 ```sh
