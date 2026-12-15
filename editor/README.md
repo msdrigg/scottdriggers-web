@@ -2,7 +2,7 @@
 
 Visit https://edit.scottdriggers.com/ and sign in through Cloudflare Access. For passkeys, choose **Sign in with a passkey → Don’t have a passkey? Set one up** and verify by email. The email code remains available as a fallback. Use the GitHub App wizard once as the repository owner and install on **Only select repositories → scottdriggers-web**. The app needs repository Contents read/write. The Worker requests short-lived tokens for this repository alone.
 
-Open https://scottdriggers.com/blog/?author=1 to enable author links in the current browser. **Hide controls** disables them. This flag only displays links. Cloudflare Access and the Worker both enforce authentication.
+Open https://scottdriggers.com/blog/?author=1 to show **Editor** beside **Atom** and **Edit** on individual posts in this browser. Open https://scottdriggers.com/blog/?author=0 to hide both links. This flag only displays links. Cloudflare Access and the Worker both enforce authentication.
 
 ## Writing
 

@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { AuthorLinks } from "@/components/AuthorLinks";
 import {
     coverPath,
     formats,
@@ -129,6 +130,7 @@ export function Index({
                 <Link href="/blog/archive/">Archive</Link>
                 <a href="/blog/rss.xml">RSS</a>
                 <a href="/blog/atom.xml">Atom</a>
+                <AuthorLinks />
             </div>
         </>
     );
