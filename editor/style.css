@@ -35,9 +35,11 @@ main {
   padding: 0 var(--gutter) 86px;
 }
 section {
+  padding-top: 26px;
+}
+.writing > section {
   max-width: var(--column);
   margin-inline: auto;
-  padding-top: 26px;
 }
 header,
 .line,
@@ -107,7 +109,7 @@ header .back:hover {
   color: var(--muted);
 }
 .library .row {
-  padding: 15px 6px;
+  padding: 15px 0;
 }
 .library .row:hover {
   color: var(--blue);

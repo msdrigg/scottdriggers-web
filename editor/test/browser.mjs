@@ -163,6 +163,25 @@ try {
           "rgba(0, 0, 0, 0)",
         );
       }
+      const header = await page.locator(".library header").boundingBox();
+      const brand = await page.locator(".library header a").boundingBox();
+      for (const selector of ["h1", "h2", ".row", ".row > span"]) {
+        const bounds = await page
+          .locator(".library " + selector)
+          .first()
+          .boundingBox();
+        assert.equal(
+          bounds.x,
+          brand.x,
+          selector + " aligns with the site name",
+        );
+        if (selector === "h2" || selector === ".row")
+          assert.equal(
+            bounds.width,
+            header.width,
+            selector + " fills the header width",
+          );
+      }
       await shot("list");
       await row.click();
       await content.waitFor();
