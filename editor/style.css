@@ -3,7 +3,7 @@
   --paper: #11171f;
   --gutter: clamp(20px, 3.6vw, 64px);
   --bar-height: 68px;
-  --column: 728px;
+  --page-width: 940px;
   --ink: #e7ecf3;
   --muted: #a1aec1;
   --line: #303945;
@@ -30,16 +30,12 @@ h2 {
   display: none !important;
 }
 main {
-  max-width: 940px;
+  max-width: var(--page-width);
   margin-inline: auto;
   padding: 0 var(--gutter) 86px;
 }
 section {
   padding-top: 26px;
-}
-.writing > section {
-  max-width: var(--column);
-  margin-inline: auto;
 }
 header,
 .line,
@@ -566,7 +562,7 @@ footer {
   left: 0;
   right: 0;
   margin-inline: auto;
-  width: min(var(--column), 100% - 2 * var(--gutter));
+  width: calc(min(var(--page-width), 100%) - 2 * var(--gutter));
   padding: 10px 0 calc(10px + env(safe-area-inset-bottom));
   border-top: 1px solid var(--line);
   background: var(--paper);

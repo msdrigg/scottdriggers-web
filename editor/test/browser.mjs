@@ -141,9 +141,22 @@ try {
       const content = page.locator(".cm-content");
       await page.goto(base + "?post=" + folder);
       await content.waitFor();
+      async function checkWidth(...selectors) {
+        const bar = await page.locator(".writing header").boundingBox();
+        for (const selector of ["footer", ...selectors]) {
+          const box = await page.locator(selector).boundingBox();
+          assert.ok(
+            Math.abs(box.x - bar.x) < 1 && Math.abs(box.width - bar.width) < 1,
+            selector + " aligns with the header",
+          );
+        }
+      }
+      await checkWidth("#title", "#tools", ".cm-content");
       await shot("article");
       await click("[data-mode=Source]");
+      await checkWidth("#yaml", "#tools", ".cm-content");
       await click("[data-mode=Preview]");
+      await checkWidth("#title", "article");
       await click("[data-mode=Write]");
       assert.equal(await page.locator("#save").isDisabled(), true);
       await click(".back");
@@ -236,11 +249,7 @@ try {
       );
       await page.locator(".js-keyword").first().waitFor();
       await shot("mdx");
-      assert.ok(
-        await content.evaluate(
-          (el) => el.clientWidth === Math.min(728, innerWidth - 28),
-        ),
-      );
+      await checkWidth("#title", "#tools", ".cm-content");
 
       assert.equal(
         await page
