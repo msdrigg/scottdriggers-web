@@ -1,3 +1,4 @@
+import Link from "next/link";
 import SourcePanel from "@/components/SourcePanel";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
@@ -49,7 +50,7 @@ export default async function Article(props: Props) {
                     </div>
                 )}
                 <div className="meta">
-                    <a href="/blog/">Blog</a> /{" "}
+                    <Link href="/blog/">Blog</Link> /{" "}
                     {post.date && (
                         <>
                             <DateLabel post={post} /> ·{" "}
@@ -90,8 +91,8 @@ export default async function Article(props: Props) {
             </div>
             {post.sourceFiles.length > 0 && <SourcePanel slug={post.slug} />}
             <nav className="adjacent">
-                {older && <a href={`/blog/${older.slug}/`}>← {older.title}</a>}
-                {newer && <a href={`/blog/${newer.slug}/`}>{newer.title} →</a>}
+                {older && <Link href={`/blog/${older.slug}/`}>← {older.title}</Link>}
+                {newer && <Link href={`/blog/${newer.slug}/`}>{newer.title} →</Link>}
             </nav>
         </article>
     );

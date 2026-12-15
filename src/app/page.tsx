@@ -1,3 +1,4 @@
+import Link from "next/link";
 import ResponsiveImage from "@/components/ResponsiveImage";
 import { posts } from "@/lib/posts";
 import { List } from "@/components/Posts";
@@ -18,7 +19,7 @@ export default function Home() {
                         write about what I learn along the way.
                     </p>
                     <nav className="heroLinks" aria-label="About me">
-                        <a href="/about/">More about me →</a>
+                        <Link href="/about/">More about me →</Link>
                         <ScotlandLink />
                     </nav>
                 </div>
@@ -36,12 +37,12 @@ export default function Home() {
             <section>
                 <div className="sectionTitle">
                     <h2>Projects</h2>
-                    <a href="/projects/">All projects →</a>
+                    <Link href="/projects/">All projects →</Link>
                 </div>
                 <div className="highlights">
                     {highlights.map(
                         ({ repo, name, icon, summary, stars, subtitle }) => (
-                            <a key={repo} href={`/projects/#${repo}`}>
+                            <Link key={repo} href={`/projects/#${repo}`}>
                                 <img
                                     src={`/img/${icon}-128.webp`}
                                     width={60}
@@ -56,7 +57,7 @@ export default function Home() {
                                         <Stars count={stars} />
                                     </div>
                                 </div>
-                            </a>
+                            </Link>
                         ),
                     )}
                 </div>
@@ -64,7 +65,7 @@ export default function Home() {
             <section>
                 <div className="sectionTitle">
                     <h2>Blog</h2>
-                    <a href="/blog/">All posts →</a>
+                    <Link href="/blog/">All posts →</Link>
                 </div>
                 <List items={posts.filter((p) => !p.draft).slice(0, 3)} />
             </section>

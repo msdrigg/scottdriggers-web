@@ -1,5 +1,6 @@
+import Link from "next/link";
 import ResponsiveImage from "./ResponsiveImage";
-import { isValidElement, type ReactNode } from "react";
+import { isValidElement, type ComponentProps, type ReactNode } from "react";
 import { codeToHtml, bundledLanguages } from "shiki";
 import Diagram from "./Diagram";
 
@@ -15,4 +16,16 @@ async function Pre({ children }: { children?: ReactNode }) {
     });
     return <div dangerouslySetInnerHTML={{ __html: html }} />;
 }
-export const components = { pre: Pre, img: ResponsiveImage, ResponsiveImage };
+
+function MarkdownLink({ href, ...props }: ComponentProps<"a">) {
+    if (href === "/blog" || (href?.startsWith("/blog/") && href.endsWith("/")))
+        return <Link href={href} {...props} />;
+    return <a href={href} {...props} />;
+}
+
+export const components = {
+    a: MarkdownLink,
+    pre: Pre,
+    img: ResponsiveImage,
+    ResponsiveImage,
+};

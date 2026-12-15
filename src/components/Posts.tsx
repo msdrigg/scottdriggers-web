@@ -1,3 +1,4 @@
+import Link from "next/link";
 import {
     coverPath,
     formats,
@@ -9,15 +10,17 @@ import { posts, tagSlug, type Post } from "@/lib/posts";
 export function Cover({
     post,
     thumbnail = false,
+    mobileThumbnailWidth = 88,
 }: {
     post: Post;
     thumbnail?: boolean;
+    mobileThumbnailWidth?: number;
 }) {
     if (!(thumbnail ? post.thumbnail : post.cover)) return null;
     const kind = thumbnail ? "thumbnail" : "cover";
     const widths = thumbnail ? thumbnailWidths : headerWidths;
     const sizes = thumbnail
-        ? "(max-width: 740px) 88px, 128px"
+        ? `(max-width: 740px) ${mobileThumbnailWidth}px, 128px`
         : "(max-width: 740px) calc(100vw - 44px), min(728px, 100vw - 64px)";
     const srcSet = (format: (typeof formats)[number]) =>
         widths
@@ -61,7 +64,7 @@ export function List({ items }: { items: Post[] }) {
     return (
         <div className="entries">
             {items.map((post) => (
-                <a
+                <Link
                     className={post.thumbnail ? undefined : "textOnly"}
                     key={post.slug}
                     href={`/blog/${post.slug}/`}
@@ -73,7 +76,7 @@ export function List({ items }: { items: Post[] }) {
                         {post.title}
                     </span>
                     <i aria-hidden>↗</i>
-                </a>
+                </Link>
             ))}
         </div>
     );
@@ -83,9 +86,9 @@ export function Tags({ items = tags }: { items?: string[] }) {
     return (
         <div className="tags">
             {items.map((tag) => (
-                <a key={tag} href={`/blog/tags/${tagSlug(tag)}/`}>
+                <Link key={tag} href={`/blog/tags/${tagSlug(tag)}/`}>
                     #{tag}
-                </a>
+                </Link>
             ))}
         </div>
     );
@@ -103,7 +106,7 @@ export function Index({
             <Tags />
             <List items={items} />
             <div className="more">
-                <a href="/blog/archive/">Archive</a>
+                <Link href="/blog/archive/">Archive</Link>
                 <a href="/blog/rss.xml">RSS</a>
                 <a href="/blog/atom.xml">Atom</a>
             </div>

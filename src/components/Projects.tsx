@@ -1,3 +1,4 @@
+import Link from "next/link";
 import type { ReactNode } from "react";
 import { Cover } from "./Posts";
 import { posts, tagSlug } from "@/lib/posts";
@@ -203,19 +204,19 @@ export function ProjectList({ items }: { items: Project[] }) {
                                     </a>
                                 )}
                                 {project.tag && (
-                                    <a href={`/blog/tags/${tagSlug(project.tag)}/`}>
+                                    <Link href={`/blog/tags/${tagSlug(project.tag)}/`}>
                                         Read the posts →
-                                    </a>
+                                    </Link>
                                 )}
                                 {post && (
-                                    <a href={`/blog/${post.slug}/`}>
+                                    <Link href={`/blog/${post.slug}/`}>
                                         {post.draft
                                             ? "Read the draft"
                                             : project.demo
                                               ? "Try it"
                                               : "Read the post"}{" "}
                                         →
-                                    </a>
+                                    </Link>
                                 )}
                             </div>
                         </div>
@@ -228,7 +229,13 @@ export function ProjectList({ items }: { items: Project[] }) {
                                 alt=""
                             />
                         ) : (
-                            post && <Cover post={post} thumbnail />
+                            post && (
+                                <Cover
+                                    post={post}
+                                    thumbnail
+                                    mobileThumbnailWidth={104}
+                                />
+                            )
                         )}
                     </li>
                 );

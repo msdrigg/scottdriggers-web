@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import dynamic from "next/dynamic";
 import { notFound } from "next/navigation";
 import { useEffect, useState } from "react";
@@ -17,7 +18,7 @@ function useIsMrScot() {
 
 export function ScotlandLink() {
     return useIsMrScot() ? (
-        <a href="/affinity-for-scotland/">Affinity for Scotland →</a>
+        <Link href="/affinity-for-scotland/">Affinity for Scotland →</Link>
     ) : null;
 }
 

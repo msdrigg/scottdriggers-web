@@ -683,6 +683,11 @@ article {
     padding-block: 15px;
 }
 @media (max-width: 740px) {
+    .highlights,
+    .projectList {
+        --project-icon-size: 56px;
+        --project-cover-width: 104px;
+    }
     .stars svg {
         height: 0.9em;
         vertical-align: calc(0.5cap - 0.45em);
@@ -700,8 +705,9 @@ article {
     }
     .highlights img,
     .projectList > li > img {
-        width: 48px;
-        height: 48px;
+        flex-shrink: 0;
+        width: var(--project-icon-size);
+        height: var(--project-icon-size);
     }
     .portfolio h2 {
         margin-top: 38px;
@@ -711,7 +717,7 @@ article {
         align-items: start;
     }
     .projectList .cover {
-        flex-basis: 88px;
+        flex-basis: var(--project-cover-width);
     }
     .projectList h3,
     .highlights h3 {
@@ -735,10 +741,13 @@ article {
         position: relative;
     }
     .projectList > li:has(img) h3 {
-        min-height: 48px;
+        min-height: var(--project-icon-size);
         display: flex;
         align-items: center;
-        padding-right: 100px;
+        padding-right: calc(var(--project-icon-size) + 12px);
+    }
+    .projectList > li:has(.cover) h3 {
+        padding-right: calc(var(--project-cover-width) + 12px);
     }
     .projectList > li > :is(img, picture) {
         position: absolute;
@@ -746,7 +755,7 @@ article {
         right: 0;
     }
     .projectList .cover {
-        width: 88px;
+        width: var(--project-cover-width);
     }
     .portfolio nav {
         display: grid;

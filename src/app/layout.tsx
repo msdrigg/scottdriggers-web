@@ -1,3 +1,4 @@
+import Link from "next/link";
 import ResponsiveImage from "@/components/ResponsiveImage";
 import type { Metadata } from "next";
 import { site } from "@/lib/posts";
@@ -29,7 +30,7 @@ export default function Layout({ children }: { children: React.ReactNode }) {
           />
         )}
         <header className="mast">
-          <a className="brand" href="/">
+          <Link className="brand" href="/">
             <ResponsiveImage
               src="/img/scott-avatar.png"
               width={38}
@@ -39,11 +40,11 @@ export default function Layout({ children }: { children: React.ReactNode }) {
               alt=""
             />
             Scott Driggers
-          </a>
+          </Link>
           <nav aria-label="Main">
-            <a href="/projects/">Projects</a>
-            <a href="/blog/">Blog</a>
-            <a href="/about/">About</a>
+            <Link href="/projects/">Projects</Link>
+            <Link href="/blog/">Blog</Link>
+            <Link href="/about/">About</Link>
           </nav>
         </header>
         <main>{children}</main>

@@ -1,3 +1,4 @@
+import Link from "next/link";
 import {
     current,
     past,
@@ -99,9 +100,13 @@ export default function Projects() {
                 <ul className="projectTable">
                     {moreProjects.map(([name, description, href]) => (
                         <li key={name}>
-                            <a href={href ?? `https://github.com/msdrigg/${name}`}>
-                                {name} {href ? "→" : "↗"}
-                            </a>
+                            {href ? (
+                                <Link href={href}>{name} →</Link>
+                            ) : (
+                                <a href={`https://github.com/msdrigg/${name}`}>
+                                    {name} ↗
+                                </a>
+                            )}
                             <p>{description}</p>
                         </li>
                     ))}
