@@ -2,6 +2,7 @@ import ResponsiveImage from "@/components/ResponsiveImage";
 import { posts } from "@/lib/posts";
 import { List } from "@/components/Posts";
 import { highlights, Stars } from "@/components/Projects";
+import { ScotlandLink } from "./affinity-for-scotland/Scotland";
 
 export default function Home() {
     return (
@@ -16,7 +17,10 @@ export default function Home() {
                         I build apps, reverse engineer the devices I use, and
                         write about what I learn along the way.
                     </p>
-                    <a href="/about/">More about me →</a>
+                    <nav className="heroLinks" aria-label="About me">
+                        <a href="/about/">More about me →</a>
+                        <ScotlandLink />
+                    </nav>
                 </div>
                 <figure>
                     {/* Account for the 2.15× zoom and desktop object-fit crop. */}

@@ -175,6 +175,10 @@ h2 {
     max-width: 425px;
     margin-bottom: 18px;
 }
+.heroLinks {
+    flex-wrap: wrap;
+    gap: 6px 20px;
+}
 .hero figure {
     width: 42%;
     aspect-ratio: 4 / 3;

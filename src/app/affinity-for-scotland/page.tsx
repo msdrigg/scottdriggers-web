@@ -1,9 +1,8 @@
-import Content from "./content.md";
-export const metadata = { title: "Affinity for Scotland" };
-export default function Page() {
-    return (
-        <article className="prose">
-            <Content />
-        </article>
-    );
-}
+import { ScotlandArticle } from "./Scotland";
+
+export const metadata = {
+    title: null,
+    alternates: { canonical: "https://mr.scot/affinity-for-scotland/" },
+};
+
+export default ScotlandArticle;

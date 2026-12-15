@@ -10,7 +10,6 @@ export default function sitemap(): MetadataRoute.Sitemap {
         "/",
         "/projects/",
         "/about/",
-        "/affinity-for-scotland/",
         "/blog/",
         "/blog/archive/",
         "/blog/authors/",
