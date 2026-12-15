@@ -212,3 +212,59 @@ test("unchanged blog trees reuse post contents but update the parent commit", as
   assert.equal(latest.tree, "after-root");
   assert.equal(latest.posts[0].source, source);
 });
+
+test("a renamed Access team uses its own keys and redirects authorized blog links only", async (t) => {
+  const { generateKeyPair, exportJWK, SignJWT } = await import("jose");
+  const { publicKey, privateKey } = await generateKeyPair("RS256");
+  const issuer = "https://scottdriggers.cloudflareaccess.com";
+  const env = {
+    ACCESS_ISSUER: issuer,
+    ACCESS_AUD: "blog-audience",
+    AUTHOR: "me@example.org",
+  };
+  const jwk = await exportJWK(publicKey);
+  const requests = [];
+  t.mock.method(globalThis, "fetch", async (url) => {
+    requests.push(String(url));
+    return Response.json({ keys: [{ ...jwk, kid: "test" }] });
+  });
+  async function visit(
+    path,
+    iss = issuer,
+    email = env.AUTHOR,
+    aud = env.ACCESS_AUD,
+  ) {
+    const token = await new SignJWT({ email })
+      .setProtectedHeader({ alg: "RS256", kid: "test" })
+      .setIssuer(iss)
+      .setAudience(aud)
+      .setExpirationTime("5m")
+      .sign(privateKey);
+    return worker.fetch(
+      new Request("https://edit.scottdriggers.com" + path, {
+        headers: { "Cf-Access-Jwt-Assertion": token },
+      }),
+      env,
+    );
+  }
+  const res = await visit("/blog/");
+  assert.equal(res.status, 302);
+  assert.equal(res.headers.get("Location"), "https://edit.scottdriggers.com/");
+  assert.equal(
+    (await visit("/blog?post=draft-test")).headers.get("Location"),
+    "https://edit.scottdriggers.com/?post=draft-test",
+  );
+  assert.equal(
+    (await visit("/blog/", "https://previous.cloudflareaccess.com")).status,
+    401,
+  );
+  assert.equal(
+    (await visit("/blog/", issuer, "other@example.org")).status,
+    401,
+  );
+  assert.equal(
+    (await visit("/blog/", issuer, env.AUTHOR, "different-app")).status,
+    401,
+  );
+  assert.deepEqual(requests, [issuer + "/cdn-cgi/access/certs"]);
+});

@@ -9,6 +9,14 @@ async function handle(request, env) {
   )
     throw new Problem("Invalid origin.", 403);
   await authorize(request, env);
+  if (
+    request.method === "GET" &&
+    (pathname === "/blog" || pathname === "/blog/")
+  ) {
+    const home = new URL(request.url);
+    home.pathname = "/";
+    return Response.redirect(home.href, 302);
+  }
   if (!pathname.startsWith("/api/")) return env.ASSETS.fetch(request);
   if (pathname === "/api/register" || pathname === "/api/callback")
     return register(request, env);

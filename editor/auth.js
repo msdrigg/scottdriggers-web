@@ -9,17 +9,22 @@ import {
 } from "jose";
 import { Problem } from "./github.js";
 export const origin = "https://edit.scottdriggers.com";
-let keys;
+let keySet;
 export async function authorize(request, env) {
   if (!env.ACCESS_ISSUER || !env.ACCESS_AUD || !env.AUTHOR)
     throw new Problem("Access configuration pending.", 503);
-  keys ??= createRemoteJWKSet(
-    new URL(env.ACCESS_ISSUER + "/cdn-cgi/access/certs"),
-  );
+  if (keySet?.issuer !== env.ACCESS_ISSUER) {
+    keySet = {
+      issuer: env.ACCESS_ISSUER,
+      keys: createRemoteJWKSet(
+        new URL(env.ACCESS_ISSUER + "/cdn-cgi/access/certs"),
+      ),
+    };
+  }
   const jwt = request.headers.get("Cf-Access-Jwt-Assertion");
   const verified =
     jwt &&
-    (await jwtVerify(jwt, keys, {
+    (await jwtVerify(jwt, keySet.keys, {
       issuer: env.ACCESS_ISSUER,
       audience: env.ACCESS_AUD,
       algorithms: ["RS256"],
