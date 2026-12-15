@@ -1,0 +1,19 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "scottdriggers-editor",
+  "main": "worker.js",
+  "compatibility_flags": ["nodejs_compat"],
+  "kv_namespaces": [
+    { "binding": "CONFIG", "id": "0c308516c2ac4eb2bf05df8ddcd593b0" },
+  ],
+  "compatibility_date": "2026-10-01",
+  "routes": [{ "pattern": "edit.scottdriggers.com", "custom_domain": true }],
+  "workers_dev": false,
+  "preview_urls": false,
+  "assets": {
+    "directory": "./dist",
+    "binding": "ASSETS",
+    "run_worker_first": true,
+  },
+  "images": { "binding": "IMAGES" },
+}

@@ -1,0 +1,36 @@
+# Blog editor
+
+Visit https://edit.scottdriggers.com/ and sign in through Cloudflare Access. Use the GitHub App wizard once as the repository owner and install on **Only select repositories → scottdriggers-web**. The app needs repository Contents read/write. The Worker requests short-lived tokens for this repository alone.
+
+Open https://scottdriggers.com/blog/?author=1 to enable author links in the current browser. **Hide controls** disables them. This flag only displays links. Cloudflare Access and the Worker both enforce authentication.
+
+## Writing
+
+Write and Source share a CodeMirror document and undo history. Source exposes the frontmatter separately. Preview renders Markdown and shows MDX as text without executing code. Use the Next development server for interactive previews. Tap a standalone image to edit alt text, corners or first-photo cover status.
+
+Text is backed up on each change in this browser. Processed photos and the last post list are stored in IndexedDB. After a successful online load, the cached shell supports offline writing. Uploads and commits require a connection. Local changes do not sync between devices or survive clearing browser storage. Sign out clears the cached library but retains unsaved work. Use a trusted device.
+
+Save commits to main, including referenced uploads. Published post saves trigger a site rebuild. New posts start as Markdown drafts. **The GitHub repository is public, including drafts and photos.** Publish moves a draft subtree to a dated directory. A future date will still publish immediately. The GitHub commit link confirms the save, not the success of the Pages build.
+
+A stale revision blocks a save. Compare the current GitHub source, merge edits locally and explicitly accept the latest revision as the base. If the original folder moved, copy changes into its new location. A rejected push never forces the branch.
+
+## Development and deployment
+
+Install root dependencies first for Sharp and the shared folder parser. From this directory run:
+
+```sh
+bun install --frozen-lockfile
+bun run test
+bun run build
+node test/browser.mjs
+```
+
+The browser test uses Chrome and Playwright WebKit (optionally set WEBKIT_PATH) with a loopback fixture. It writes screenshots under /tmp and never commits to GitHub. Vite alone serves the frontend, without a backend.
+
+Deploy with `CLOUDFLARE_ACCOUNT_ID=<personal account ID> bun run deploy`. The editor is a separate Worker. Pages deploys the public site only. Configure the Images binding, CONFIG namespace and Worker secrets before use:
+
+- ACCESS_ISSUER is the Access team origin without a trailing slash. ACCESS_AUD is this application's audience tag. AUTHOR is the lowercase allowed email.
+- APP_KEY is a random 32-byte base64url encryption key. Keep it stable. The app registration stores the encrypted signing key in CONFIG under app. Losing APP_KEY requires reprovisioning.
+- Keep workers.dev and preview URLs disabled. Protect the entire custom domain with the exact-email Access policy. App installation credentials and personal access tokens do not belong in the browser or repository.
+
+The photo endpoint resizes to fit 2560 × 2560, keeps PNG or emits JPEG, and drops camera metadata. The site build continues to generate responsive AVIF, WebP and cover variants. Keep each processed image under 6 MB and the entire save under 25 MB.

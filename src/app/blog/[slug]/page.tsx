@@ -1,3 +1,4 @@
+import { AuthorLinks } from "@/components/AuthorLinks";
 import Link from "next/link";
 import SourcePanel from "@/components/SourcePanel";
 import { readFileSync } from "node:fs";
@@ -57,6 +58,7 @@ export default async function Article(props: Props) {
                         </>
                     )}
                     {post.minutes} min read
+                    <AuthorLinks folder={post.folder} />
                 </div>
                 <h1>{post.title}</h1>
                 <Tags items={post.tags} />

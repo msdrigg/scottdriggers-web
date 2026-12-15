@@ -1,0 +1,183 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { readFileSync, readdirSync, existsSync } from "node:fs";
+import { split, changeFields } from "../post.js";
+import { save } from "../github.js";
+import { cleanPhoto } from "../photos.js";
+import worker from "../worker.js";
+import sharp from "sharp";
+
+test("all current Markdown and MDX sources survive a body edit", () => {
+  for (const folder of readdirSync("../blog"))
+    for (const file of ["index.md", "index.mdx"]) {
+      const path = "../blog/" + folder + "/" + file;
+      if (!existsSync(path)) continue;
+      const source = readFileSync(path, "utf8");
+      const { prefix, body, data } = split(source);
+      assert.equal(prefix + body, source);
+      const updated = split(changeFields(source, { title: "A: title" }));
+      assert.equal(updated.body, body);
+      assert.deepEqual(updated.data, { ...data, title: "A: title" });
+    }
+});
+const source = "---\ntitle: Test\nslug: test\n---\n\nBody";
+function repository() {
+  const writes = [];
+  const api = async (path, body, method) => {
+    if (path === "/commits/main")
+      return { sha: "HEAD", commit: { tree: { sha: "root" } } };
+    if (path === "/graphql")
+      return {
+        data: {
+          repository: {
+            object: {
+              entries: [
+                {
+                  name: "draft-test",
+                  oid: "rev",
+                  object: { entries: [{ name: "index.mdx" }] },
+                },
+              ],
+            },
+            p0: { text: source },
+          },
+        },
+      };
+    writes.push({ path, body, method });
+    return { sha: "sha" + writes.length };
+  };
+  return { api, writes };
+}
+test("publish moves the complete existing subtree in a single non-forced commit", async () => {
+  const { api, writes } = repository();
+  const result = await save(
+    api,
+    {
+      source,
+      folder: "draft-test",
+      revision: "rev",
+      publish: true,
+      date: "2026-12-15",
+    },
+    [],
+  );
+  assert.equal(result.post.folder, "2026-12-15-test");
+  assert.equal(writes[0].body.base_tree, "rev");
+  assert.equal(writes[0].body.tree[0].path, "index.mdx");
+  assert.equal(writes[1].body.tree[1].sha, null);
+  assert.equal(writes[1].body.tree[1].path, "blog/draft-test");
+  assert.deepEqual(writes[2].body.parents, ["HEAD"]);
+  assert.deepEqual(writes.at(-1), {
+    method: "PATCH",
+    path: "/git/refs/heads/main",
+    body: { sha: "sha3", force: false },
+  });
+});
+test("stale revisions and duplicate slugs cannot overwrite another post", async () => {
+  const { api, writes } = repository();
+  await assert.rejects(
+    save(api, { source, folder: "draft-test", revision: "old" }, []),
+    { status: 409 },
+  );
+  await assert.rejects(save(api, { source }, []), /unique/);
+  assert.equal(writes.length, 0);
+});
+test("photos and post share a commit", async () => {
+  const { api, writes } = repository();
+  const name = "assets/" + crypto.randomUUID() + ".jpg";
+  await save(
+    api,
+    {
+      source:
+        source.replace("slug: test", "slug: new") + "\n![](./" + name + ")",
+    },
+    [[name, new Blob([new Uint8Array([255, 216, 255])])]],
+  );
+  assert.equal(writes[1].body.tree[1].sha, "sha1");
+  assert.equal(writes.filter((w) => w.method === "PATCH").length, 1);
+});
+test("JPEG output removes camera metadata and decodes", async () => {
+  const jpeg = await sharp("../public/img/scott-hiking.webp")
+    .resize(250)
+    .withMetadata()
+    .jpeg()
+    .toBuffer();
+  assert.ok((await sharp(jpeg).metadata()).exif);
+  const clean = await cleanPhoto(new Response(jpeg), false);
+  const decoded = await sharp(await clean.arrayBuffer()).metadata();
+  assert.equal(decoded.width, 250);
+  assert.equal(decoded.exif, undefined);
+});
+test("deny unsigned and cross-origin requests before accessing GitHub", async () => {
+  const env = {
+    ACCESS_ISSUER: "https://example.cloudflareaccess.com",
+    ACCESS_AUD: "aud",
+    AUTHOR: "me@example.org",
+  };
+  const url = "https://edit.scottdriggers.com/api/save";
+  assert.equal((await worker.fetch(new Request(url), env)).status, 401);
+  assert.equal(
+    (
+      await worker.fetch(
+        new Request(url, {
+          method: "POST",
+          headers: { Origin: "https://example.com" },
+        }),
+        env,
+      )
+    ).status,
+    403,
+  );
+});
+
+test("only an authenticated registration can mint a repo-scoped app token", async (t) => {
+  const { generateKeyPairSync, randomBytes } = await import("node:crypto");
+  const { register, installation, origin } = await import("../auth.js");
+  const { jwtVerify } = await import("jose");
+  const { privateKey, publicKey } = generateKeyPairSync("rsa", {
+    modulusLength: 2048,
+  });
+  const pem = privateKey.export({ format: "pem", type: "pkcs1" });
+  const kv = new Map();
+  const env = { CONFIG: kv, APP_KEY: randomBytes(32).toString("base64url") };
+  kv.put = kv.set;
+  const start = await register(
+    new Request(origin + "/api/register", { method: "POST" }),
+    env,
+  );
+  const { state } = await start.json();
+  const url = origin + "/api/callback?code=test&state=" + state;
+  await assert.rejects(register(new Request(url), env), /expired/);
+  t.mock.method(globalThis, "fetch", async (url, init) => {
+    if (url.endsWith("/conversions"))
+      return Response.json({
+        id: 1,
+        slug: "test",
+        owner: { login: "msdrigg" },
+        pem,
+      });
+    const { payload } = await jwtVerify(
+      init.headers.Authorization.slice(7),
+      publicKey,
+    );
+    assert.equal(payload.iss, "1");
+    if (url.endsWith("/installation")) return Response.json({ id: 2 });
+    assert.deepEqual(JSON.parse(init.body), {
+      repositories: ["scottdriggers-web"],
+      permissions: { contents: "write" },
+    });
+    return Response.json({
+      token: "short-lived",
+      expires_at: new Date(Date.now() + 3600000),
+    });
+  });
+  const result = await register(
+    new Request(url, {
+      headers: { Cookie: start.headers.get("Set-Cookie").split(";")[0] },
+    }),
+    env,
+  );
+  assert.equal(result.status, 303);
+  assert.equal(kv.get("app").includes("PRIVATE KEY"), false);
+  assert.equal((await installation(env)).token, "short-lived");
+});

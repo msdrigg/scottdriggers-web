@@ -1,0 +1,617 @@
+import { setup } from "./setup.js";
+import "./style.css";
+import { get, set, del } from "idb-keyval";
+import {
+  createElement,
+  ArrowLeft,
+  Plus,
+  ArrowUpRight,
+  ImagePlus,
+  Bold,
+  Italic,
+  Heading2,
+  Code,
+  Link,
+  Undo2,
+  Redo2,
+  SlidersHorizontal,
+  Check,
+  CloudUpload,
+  LogOut,
+} from "lucide";
+import { split, slugify, changeFields, template } from "./post.js";
+import { writer, preview } from "./writing.js";
+
+const $ = (s) => document.querySelector(s);
+const root = $("main");
+const icon = (node) =>
+  createElement(node, { width: 19, height: 19, "aria-hidden": "true" })
+    .outerHTML;
+const escape = (s) =>
+  String(s)
+    .replaceAll("&", "&amp;")
+    .replaceAll("<", "&lt;")
+    .replaceAll(">", "&gt;")
+    .replaceAll('"', "&quot;");
+const prefix = "editor-v1:";
+const params = new URLSearchParams(location.search);
+const key = params.get("post");
+let blog;
+async function api(path, options = {}) {
+  const res = await fetch("/api/" + path, {
+    redirect: "manual",
+    signal: AbortSignal.timeout(45000),
+    ...options,
+  });
+  if (res.type === "opaqueredirect" || res.redirected)
+    throw Object.assign(Error("Session expired. Sign in to continue."), {
+      status: 401,
+    });
+  if (!res.ok) {
+    const err = new Error(
+      (await res.json().catch(() => null))?.message ||
+        "Connection failed. Try again.",
+    );
+    err.status = res.status;
+    throw err;
+  }
+  return path === "photo" ? res.blob() : res.json();
+}
+function login() {
+  location.reload();
+}
+function message(text, action, handler) {
+  const box = $("#notice");
+  box.hidden = false;
+  box.textContent = text + " ";
+  if (action) {
+    const button = document.createElement("button");
+    button.textContent = action;
+    button.onclick = handler;
+    box.append(button);
+  }
+}
+function link(id) {
+  return "/?post=" + encodeURIComponent(id);
+}
+function library() {
+  const local = Object.keys(localStorage)
+    .filter((k) => k.startsWith(prefix))
+    .map((k) => ({
+      ...JSON.parse(localStorage[k]),
+      id: k.slice(prefix.length),
+    }));
+  const rows = blog.posts
+    .filter((p) => !local.some((v) => v.folder === p.folder))
+    .sort((a, b) => (b.date || "").localeCompare(a.date || ""));
+  function list(title, items) {
+    if (!items.length) return "";
+    return (
+      "<h2>" +
+      title +
+      "</h2>" +
+      items
+        .map(
+          (p) =>
+            `<a class="row" href="${link(p.id || p.folder)}"><span>${escape(p.title || "Untitled")}</span><small>${p.id ? "On device" : p.date || p.filename}</small>${icon(ArrowUpRight)}</a>`,
+        )
+        .join("")
+    );
+  }
+  root.innerHTML = `<header><a href="https://scottdriggers.com/blog/?author=1">Scott Driggers ↗</a><button id="logout">Sign out ${icon(LogOut)}</button></header>
+  <section><div class="line"><h1>Posts</h1><a class="primary" href="${link("new-" + crypto.randomUUID())}">${icon(Plus)} New post</a></div>
+  <p id="notice" role="alert" hidden></p>
+  ${list("Unsaved changes", local)}${list(
+    "Drafts",
+    rows.filter((p) => p.draft),
+  )}${list(
+    "Published",
+    rows.filter((p) => !p.draft),
+  )}</section>`;
+  $("#logout").onclick = async () => {
+    await del("library");
+    location.assign("/cdn-cgi/access/logout");
+  };
+}
+
+async function readPhoto(name) {
+  const stored = await get(name);
+  return stored && new Blob([stored.bytes], { type: stored.type });
+}
+async function edit() {
+  let recovered = JSON.parse(localStorage.getItem(prefix + key));
+  const original = blog.posts.find((p) => p.folder === key);
+  if (!original && !recovered && !/^new-[a-f0-9-]{36}$/.test(key)) {
+    library();
+    message("This post moved. Choose it from the list.");
+    return;
+  }
+  let post = recovered ||
+    original || { source: template, draft: true, title: "" };
+  let body, yaml;
+  if (recovered && recovered.yaml !== undefined) {
+    yaml = recovered.yaml;
+    body = recovered.body;
+  } else ({ body, prefix: yaml } = split(post.source));
+  let photos = post.photos || [],
+    dirty = !!recovered,
+    busy = false,
+    unsafe = false,
+    uploading = false;
+  const urls = new Map();
+  for (const name of photos) {
+    const blob = await readPhoto(name);
+    if (blob) urls.set(name, URL.createObjectURL(blob));
+  }
+  function resolve(path) {
+    const name = path.split("#")[0].replace(/^\.\//, "");
+    if (urls.has(name)) return urls.get(name);
+    if (!post.folder || !/^[\w./% -]+$/.test(name) || name.includes(".."))
+      return "";
+    return (
+      "https://raw.githubusercontent.com/msdrigg/scottdriggers-web/" +
+      blog.head +
+      "/blog/" +
+      post.folder +
+      "/" +
+      name
+    );
+  }
+  const buttons = {
+    heading: Heading2,
+    bold: Bold,
+    italic: Italic,
+    link: Link,
+    code: Code,
+    photo: ImagePlus,
+    undo: Undo2,
+    redo: Redo2,
+  };
+  root.innerHTML = `<header>
+  <a class="back" aria-label="All posts" href="/">${icon(ArrowLeft)}<span>Posts</span></a>
+  <nav>${["Write", "Source", "Preview"].map((m) => `<button data-mode="${m}">${m}</button>`).join("")}</nav>
+  <button class="primary" id="save">Save</button></header>
+  <section>
+  <div class="line meta"><span id="state"></span><span id="count"></span>
+  <button id="settings">${icon(SlidersHorizontal)} Details</button>
+  <button id="publish">Publish…</button></div>
+  <p id="notice" role="alert" hidden></p>
+  <textarea id="title" rows="1" placeholder="Post title" aria-label="Post title"></textarea>
+  <div id="fields" hidden><label>Tags, separated by commas<input id="tags"></label>
+  <label>Slug<input id="slug" autocapitalize="none"></label><label>Description<textarea id="description"></textarea></label>
+  <small>GitHub is public, including drafts. The website hides drafts until publication.</small></div>
+  <div id="tools">${Object.entries(buttons)
+    .map(
+      ([id, node]) =>
+        `<button id="${id}" title="${id}" aria-label="${id}">${icon(node)}</button>`,
+    )
+    .join("")}</div>
+  <input hidden type="file" id="file" accept="image/*">
+  <label hidden id="raw">Frontmatter<textarea id="yaml" spellcheck="false"></textarea></label>
+  <div id="editor"></div><article hidden></article>
+  </section>
+  <footer><span id="sync" role="status"></span><a id="commit" target="_blank" rel="noopener"></a></footer>
+  <dialog><h2>Publish this draft?</h2><p>This commits the post and its files to GitHub and triggers the public site build. Future dates also publish immediately.</p><label>Publication date<input type="date" id="date"></label><div class="line"><button id="cancel">Cancel</button><button class="primary" id="confirm">Publish</button></div></dialog>`;
+  const title = $("#title"),
+    raw = $("#yaml"),
+    status = $("#sync");
+  const source = () => raw.value + body;
+  const resize = (el) => {
+    el.style.height = "auto";
+    el.style.height = el.scrollHeight + 3 + "px";
+  };
+  function fields() {
+    const { data } = split(raw.value);
+    title.value = data.title || "";
+    resize(title);
+    $("#tags").value = Array.isArray(data.tags) ? data.tags.join(", ") : "";
+    $("#slug").value =
+      data.slug ?? post.folder?.replace(/^(draft|\d{4}-\d\d-\d\d)-/, "") ?? "";
+    $("#description").value = data.description || "";
+  }
+  document.addEventListener("keydown", (e) => {
+    if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "s") {
+      e.preventDefault();
+      if (!$("dialog[open]")) save();
+    }
+  });
+  function update() {
+    $("#state").textContent = post.draft ? "Draft" : "Published";
+    $("#count").textContent = (body.match(/\S+/g) || []).length + " words";
+    $("#publish").hidden = !post.draft;
+    $("#confirm").disabled = $("#publish").disabled = busy || uploading;
+    $("#save").disabled = !dirty || busy || uploading;
+    $("#save").innerHTML = busy
+      ? "Saving…"
+      : dirty || !post.folder
+        ? icon(CloudUpload) + " Save"
+        : icon(Check) + " Saved";
+    status.textContent = unsafe
+      ? "Local backup failed"
+      : uploading
+        ? "Processing photo…"
+        : busy
+          ? "Saving to GitHub…"
+          : dirty
+            ? "Saved on this device · Pending GitHub save"
+            : post.folder
+              ? "Saved to GitHub"
+              : "New draft · GitHub is public";
+  }
+  function backup() {
+    dirty = true;
+    try {
+      localStorage.setItem(
+        prefix + key,
+        JSON.stringify({
+          ...post,
+          source: source(),
+          yaml: raw.value,
+          body,
+          title: title.value,
+          photos,
+        }),
+      );
+      unsafe = false;
+    } catch {
+      unsafe = true;
+      message(
+        "Device storage full. Save to GitHub or copy your work before leaving.",
+      );
+    }
+    update();
+  }
+  raw.value = yaml;
+  let initialMode = "Write";
+  try {
+    if (!/\n---[ \t]*\n$/.test(raw.value)) throw Error();
+    fields();
+  } catch {
+    initialMode = "Source";
+    title.value = post.title;
+  }
+  const editor = writer(
+    $("#editor"),
+    body,
+    resolve,
+    (value) => {
+      body = value;
+      backup();
+    },
+    upload,
+    () => save(),
+  );
+  for (const [name, fn] of Object.entries(editor.commands))
+    $("#" + name).onclick = fn;
+  $("#tools").onmousedown = (e) => e.preventDefault();
+  $("#settings").onclick = () => {
+    $("#fields").hidden = !$("#fields").hidden;
+  };
+  for (const id of ["title", "tags", "slug", "description"]) {
+    const input = $("#" + id);
+    input.oninput = () => {
+      if (id === "title") resize(title);
+      const value =
+        id === "tags"
+          ? input.value
+              .split(",")
+              .map((t) => t.trim())
+              .filter(Boolean)
+          : input.value;
+      raw.value = changeFields(raw.value, { [id]: value || undefined });
+      backup();
+    };
+  }
+  raw.oninput = () => {
+    resize(raw);
+    backup();
+  };
+  let mode;
+  function switchMode(next) {
+    if (next !== "Source") {
+      if (!/\n---[ \t]*\n$/.test(raw.value)) {
+        message("Close frontmatter with --- followed by a newline.");
+        return;
+      }
+      try {
+        fields();
+      } catch (e) {
+        message(e.message);
+        return;
+      }
+    }
+    mode = next;
+    root.dataset.mode = mode;
+    for (const b of document.querySelectorAll("nav button"))
+      b.setAttribute("aria-pressed", b.dataset.mode === mode);
+    $("#fields").hidden = true;
+    $("#settings").hidden = mode !== "Write";
+
+    $("#raw").hidden = mode !== "Source";
+    title.hidden = mode === "Source";
+    title.readOnly = mode === "Preview";
+    $("article").hidden = mode !== "Preview";
+    $("#editor").hidden = $("#tools").hidden = mode === "Preview";
+    if (mode === "Preview") {
+      $("article").innerHTML =
+        (post.filename === "index.mdx"
+          ? "<small>MDX source shown for interactive components</small>"
+          : "") + preview(body, resolve);
+    } else editor.mode(mode === "Source");
+    resize(title);
+    resize(raw);
+  }
+  document
+    .querySelectorAll("nav button")
+    .forEach((b) => (b.onclick = () => switchMode(b.dataset.mode)));
+  switchMode(initialMode);
+  update();
+  if (recovered)
+    message(
+      "Restored your unsaved changes from this device.",
+      "Discard local edits",
+      () => {
+        if (
+          !confirm(
+            "Discard all local changes to this post? This cannot be undone.",
+          )
+        )
+          return;
+        localStorage.removeItem(prefix + key);
+        location.replace(original ? link(key) : "/");
+      },
+    );
+  window.addEventListener("beforeunload", (e) => {
+    if (unsafe || uploading || busy) {
+      e.preventDefault();
+      e.returnValue = true;
+    }
+  });
+  $("#photo").onclick = () => $("#file").click();
+  $("#file").onchange = (e) => {
+    upload(e.target.files[0]);
+    e.target.value = "";
+  };
+  async function upload(file) {
+    if (!file || uploading || busy) return;
+    uploading = true;
+    update();
+    try {
+      const image = await api("photo", { method: "POST", body: file });
+      if (image.size > 6000000)
+        throw Error("This image is too large. Choose a smaller photo.");
+      const name =
+        "assets/" +
+        crypto.randomUUID() +
+        (image.type === "image/png" ? ".png" : ".jpg");
+      await set(name, { bytes: await image.arrayBuffer(), type: image.type });
+      photos.push(name);
+      urls.set(name, URL.createObjectURL(image));
+      editor.insert("\n\n![", "](./" + name + ")\n\n", "Describe this photo");
+    } catch (e) {
+      if (e?.status === 401) failure(e);
+      else message("Photo failed to upload. Select it again when online.");
+    } finally {
+      uploading = false;
+      update();
+    }
+  }
+  const dialog = $("dialog");
+  const photoEditor = document.createElement("dialog");
+  photoEditor.innerHTML = `<h2>Photo details</h2><label>Alt text<input id="alt"></label>
+  <label><input type="checkbox" id="square"> Square corners</label>
+  <label id="coverOption"><input type="checkbox" id="cover"> Use first photo as cover</label>
+  <div class="line"><button id="remove">Remove</button><button id="dismiss">Cancel</button><button id="apply" class="primary">Apply</button></div>`;
+  root.append(photoEditor);
+  $("#editor").addEventListener("photoedit", (event) => {
+    const line = editor.view.state.doc.lineAt(event.detail);
+    const match = /^!\[([^\]]*)\]\(([^ )]+)\)$/.exec(line.text);
+    if (!match) return;
+    const path = match[2].split("#")[0];
+    const isFirst = body.indexOf("![") === line.from;
+    const cover = split(raw.value).data.cover === "inline";
+    $("#alt").value = match[1];
+    $("#square").checked = match[2].endsWith("#square");
+    $("#coverOption").hidden = !isFirst;
+    $("#cover").checked = cover;
+    $("#dismiss").onclick = () => photoEditor.close();
+    function replace(insert) {
+      editor.view.dispatch({
+        changes: { from: line.from, to: line.to, insert },
+      });
+      photoEditor.close();
+    }
+    $("#remove").onclick = () => {
+      if (isFirst && cover)
+        raw.value = changeFields(raw.value, { cover: undefined });
+      replace("");
+    };
+    $("#apply").onclick = () => {
+      if (isFirst && cover !== $("#cover").checked)
+        raw.value = changeFields(raw.value, {
+          cover: cover ? undefined : "inline",
+        });
+      const alt = $("#alt").value.replace(/[\[\]]/g, "");
+      replace(
+        "![" +
+          alt +
+          "](" +
+          path +
+          ($("#square").checked ? "#square" : "") +
+          ")",
+      );
+      backup();
+    };
+    photoEditor.showModal();
+  });
+  $("#date").value = new Date(
+    Date.now() - new Date().getTimezoneOffset() * 60000,
+  )
+    .toISOString()
+    .slice(0, 10);
+  $("#publish").onclick = () => dialog.showModal();
+  $("#cancel").onclick = () => dialog.close();
+  $("#confirm").onclick = () => {
+    dialog.close();
+    save(true);
+  };
+  $("#save").onclick = () => save();
+  function failure(e) {
+    e ??= Error("Could not store the file on this device.");
+    if (e.status === 401) message(e.message, "Sign in", login);
+    else if (e.status === 409) message(e.message, "Compare", compare);
+    else
+      message(
+        e.message + " Your changes are still on this device.",
+        "Retry save",
+        () => save(),
+      );
+  }
+  async function compare() {
+    try {
+      const latest = await api("posts");
+      const remote = latest.posts.find((p) => p.folder === post.folder);
+      if (!remote) {
+        message(
+          "The folder moved. Copy your source into the current post from the posts list.",
+        );
+        return;
+      }
+      const box = document.createElement("details");
+      box.open = true;
+      box.innerHTML = "<summary>Current GitHub version</summary><pre></pre>";
+      box.querySelector("pre").textContent = remote.source;
+      message(
+        "Compare below, merge edits into your copy, then",
+        "Use latest revision as base",
+        () => {
+          if (
+            !confirm(
+              "Your next save will replace this GitHub version with your local text. Have you merged the changes?",
+            )
+          )
+            return;
+          post.revision = remote.revision;
+          backup();
+          box.remove();
+          message("Review your changes and save.");
+        },
+      );
+      $("#notice").after(box);
+    } catch (e) {
+      message(e.message);
+    }
+  }
+  async function save(publish = false) {
+    if (busy || uploading || (!dirty && !publish)) return;
+    busy = true;
+    update();
+    $("#notice").hidden = true;
+    const snapshot = source();
+    try {
+      if (!/\n---[ \t]*\n$/.test(raw.value))
+        throw Error("End the frontmatter with --- and a newline.");
+      const { data } = split(snapshot);
+      if (!data.title?.trim()) throw Error("Enter a title.");
+      if (!post.folder && !data.slug && !slugify(data.title))
+        throw Error("Enter a slug in Details.");
+      const form = new FormData();
+      form.set(
+        "post",
+        JSON.stringify({
+          source: snapshot,
+          folder: post.folder,
+          revision: post.revision,
+          publish,
+          date: $("#date").value,
+        }),
+      );
+      const attached = photos.filter((name) => snapshot.includes("./" + name));
+      for (const name of attached) {
+        const blob = await readPhoto(name);
+        if (!blob)
+          throw Error("A photo is missing. Reinsert it before saving.");
+        form.set(name, blob);
+      }
+      const result = await api("save", { method: "POST", body: form });
+      blog.posts = blog.posts.filter((p) => p.folder !== post.folder);
+      post = result.post;
+      blog.head = result.head;
+      blog.posts.push(post);
+      await set("library", blog).catch(() => {});
+      photos = photos.filter((n) => !attached.includes(n));
+      $("#commit").href =
+        "https://github.com/msdrigg/scottdriggers-web/commit/" + blog.head;
+      $("#commit").textContent = blog.head.slice(0, 7) + " ↗";
+      if (source() === snapshot) {
+        raw.value = split(post.source).prefix;
+        localStorage.removeItem(prefix + key);
+        dirty = false;
+        if (post.folder !== key) {
+          busy = false;
+          location.replace(link(post.folder));
+        }
+      } else backup();
+      for (const name of attached) del(name).catch(() => {});
+    } catch (e) {
+      failure(e);
+    } finally {
+      busy = false;
+      update();
+    }
+  }
+}
+async function start() {
+  if (params.has("new")) {
+    location.replace(link("new-" + crypto.randomUUID()));
+    return;
+  }
+  let offline = false;
+  try {
+    blog = await api("posts");
+    if (blog.setup || blog.install) return setup(root, blog.install, api);
+    await set("library", blog).catch(() => {});
+  } catch (e) {
+    if (e.status === 401) {
+      root.innerHTML =
+        '<section><h1>Blog editor</h1><button class="primary">Sign in again</button></section>';
+      $("button").onclick = login;
+      return;
+    }
+    if (e.status && e.status < 500) throw e;
+    blog = await get("library");
+    if (!blog) throw e;
+    offline = true;
+  }
+  if (!key) library();
+  else if (navigator.locks) {
+    await navigator.locks.request(
+      prefix + key,
+      { ifAvailable: true },
+      async (lock) => {
+        if (!lock) {
+          library();
+          message(
+            "This post is open in another tab. Close it before editing here.",
+          );
+          return;
+        }
+        await edit();
+        if (offline) message("Offline · Changes are stored on this device.");
+        await new Promise((resolve) =>
+          addEventListener("pagehide", resolve, { once: true }),
+        );
+      },
+    );
+  } else await edit();
+}
+addEventListener("pageshow", (e) => {
+  if (e.persisted) location.reload();
+});
+start().catch((e) => {
+  root.innerHTML =
+    "<section><h1>Couldn’t open editor</h1><p></p><a href='/'>Back to posts</a></section>";
+  $("p").textContent = e.message;
+});
+if (import.meta.env.PROD && "serviceWorker" in navigator)
+  navigator.serviceWorker.register("/offline.js").catch(() => {});
