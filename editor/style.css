@@ -975,6 +975,9 @@ main.split {
   padding-block: 24px 25vh;
 }
 .split #editScroll {
+  /* Give focus outlines room outside the aligned left edge. */
+  margin-left: -4px;
+  padding-left: 4px;
   padding-right: var(--gap);
 }
 .split #readScroll {

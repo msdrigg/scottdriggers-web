@@ -200,6 +200,24 @@ try {
           Math.abs(firstPara.y - firstLine.y) < 3,
           "opening paragraphs align",
         );
+        await click("#settings");
+        await shot("details");
+        const pane = await page.locator("#editScroll").boundingBox();
+        const title = await page.locator("#title").boundingBox();
+        for (const selector of ["#tags", "#slug", "#description"]) {
+          const field = page.locator(selector);
+          await field.focus();
+          const box = await field.boundingBox();
+          const ring = await field.evaluate((el) => {
+            const style = getComputedStyle(el);
+            return (
+              parseFloat(style.outlineWidth) + parseFloat(style.outlineOffset)
+            );
+          });
+          assert.ok(box.x - ring >= pane.x, selector + " focus ring fits");
+          if (selector !== "#slug") assert.equal(box.x, title.x);
+        }
+        await click("#settings");
         await checkScroll();
         await scrollTo("#editScroll", 1250);
         const before = await scrollPos("#readScroll");
