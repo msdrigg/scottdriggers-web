@@ -26,6 +26,8 @@ TLDR: the sites security was a bit lacking.
 
 ## Stuff that was never fixed
 
+Rewrite \/
+
 I checked the live backend without a sign-in token. It returned HTTP 401 for a read and empty update of my old profile, a one-result search, recent searches, match clips, and a search-counter increment. The old backend address from the email now returns “Application not found,” and the current app sends a Firebase ID token with its requests. **The original missing-authentication behavior is patched on the routes I tested.**
 - **Controlled-account follow-up.** I created two free accounts. Account A received HTTP 403 when reading or empty-updating account B’s profile, and HTTP 404 when trying to rename or delete B’s private test folders. **Cross-account authorization worked on those routes.** The remaining results were mixed:
   - A free account with `termsOfService: false` received HTTP 200 and search results, so terms acceptance was not enforced on the tested search route.
