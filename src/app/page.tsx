@@ -12,7 +12,7 @@ export default function Home() {
                         Scott Driggers<span>.</span>
                     </h1>
                     <p>
-                        I’m a software engineer and startup founder in Chicago.
+                        I’m a software engineer and startup founder.
                         I build apps, reverse engineer the devices I use, and
                         write about what I learn along the way.
                     </p>
