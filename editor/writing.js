@@ -21,8 +21,7 @@ import {
   HighlightStyle,
 } from "@codemirror/language";
 import { tags } from "@lezer/highlight";
-import { mdxBlocks, codeLanguage, previewMdx } from "./mdx.js";
-import MarkdownIt from "markdown-it";
+import { mdxBlocks, codeLanguage } from "./mdx.js";
 
 class Photo extends WidgetType {
   constructor(src, alt, position) {
@@ -265,25 +264,4 @@ export function writer(
       },
     },
   };
-}
-export function preview(body, resolve, mdx = false) {
-  const md = new MarkdownIt({ html: false });
-  if (mdx) previewMdx(md);
-  md.renderer.rules.image = (tokens, i) => {
-    const t = tokens[i],
-      url = resolve(t.attrGet("src"));
-    return url
-      ? '<img src="' +
-          md.utils.escapeHtml(url) +
-          '" alt="' +
-          md.utils.escapeHtml(t.content) +
-          '">'
-      : md.utils.escapeHtml(t.content);
-  };
-  return md.render(
-    body.replace(
-      /^(?:<!--\s*truncate\s*-->|\{\/\*\s*truncate\s*\*\/\})$/gm,
-      "",
-    ),
-  );
 }

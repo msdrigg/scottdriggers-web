@@ -6,7 +6,11 @@ Open https://scottdriggers.com/blog/?author=1 to enable author links in the curr
 
 ## Writing
 
-Write and Source share a CodeMirror document and undo history. Source exposes the frontmatter separately. Write and Source highlight MDX imports, standalone JSX and JS/TS fences. Preview hides imports and displays placeholders for standalone components without executing code. Use the Next development server for interactive previews. Tap a standalone image to edit alt text, corners or first-photo cover status.
+Write and Source share a CodeMirror document and undo history. Source exposes the frontmatter separately. Write and Source highlight MDX imports, standalone JSX and JS/TS fences. Tap a standalone image to edit alt text, corners or first-photo cover status.
+
+At widths of 1000 px and up, Write and Source share the window with a live preview. Scroll either pane to follow the same passage. Preview opens the reading view on its own at any width.
+
+In MDX posts the preview renders Markdown, common HTML elements and local image imports. It hides imports and exports, displays expressions as text and shows named placeholders for React components. Incomplete MDX falls back to Markdown while you type. The preview does not execute JavaScript or check that modules exist. Use the Next development server to check interactive components and import resolution.
 
 Text is backed up on each change in this browser. Processed photos and the last post list are stored in IndexedDB. After a successful online load, the cached shell supports offline writing. On later visits the editor opens the cached document while checking GitHub for updates. If the post changed elsewhere, it offers to reload without replacing unsaved work. Uploads and commits require a connection. Local changes do not sync between devices or survive clearing browser storage. Sign out clears the cached library but retains unsaved work. Use a trusted device.
 

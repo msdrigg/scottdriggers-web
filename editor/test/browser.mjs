@@ -143,27 +143,114 @@ try {
       await content.waitFor();
       async function checkWidth(...selectors) {
         const bar = await page.locator(".writing header").boundingBox();
-        for (const selector of ["footer", ...selectors]) {
+        const split = (await page.locator("main.split").count()) > 0;
+        const columns = await page.locator("#panes").boundingBox();
+        for (const layout of [
+          columns,
+          await page.locator("footer").boundingBox(),
+        ]) {
+          assert.ok(
+            Math.abs(layout.x - bar.x) < 1 &&
+              Math.abs(layout.width - bar.width) < 1,
+          );
+        }
+        if (split) {
+          const pane = await page.locator("#reader").boundingBox();
+          assert.ok(
+            Math.abs(bar.width + 2 * bar.x - page.viewportSize().width) < 1 &&
+              Math.abs(pane.width - bar.width / 2) < 1,
+          );
+          assert.ok(Math.abs(pane.x - bar.x - bar.width / 2) < 1);
+        }
+        for (const selector of selectors) {
           const box = await page.locator(selector).boundingBox();
           assert.ok(
-            Math.abs(box.x - bar.x) < 1 && Math.abs(box.width - bar.width) < 1,
-            selector + " aligns with the header",
+            Math.abs(box.x - bar.x) < 1 &&
+              Math.abs(box.width - (split ? bar.width / 2 : bar.width)) <
+                (split ? 60 : 1),
+            selector + " follows the pane width",
           );
         }
       }
-      await checkWidth("#title", "#tools", ".cm-content");
-      const writingBounds = await content.boundingBox();
-      if (!mobile) {
-        await page.setViewportSize({ width: 1800, height: 900 });
-        await checkWidth("#title", "#tools", ".cm-content");
-        assert.equal((await content.boundingBox()).width, writingBounds.width);
-        await page.setViewportSize({ width: 1280, height: 900 });
+      const scrollPos = (id) => page.locator(id).evaluate((el) => el.scrollTop);
+      const scrollTo = async (id, y) => {
+        await page.locator(id).evaluate((el, y) => (el.scrollTop = y), y);
+        await page.waitForTimeout(200);
+      };
+      async function checkScroll() {
+        await scrollTo("#editScroll", 800);
+        assert.ok((await scrollPos("#readScroll")) > 250);
+        await shot("scroll");
+        await scrollTo("#readScroll", 170);
+        const synced = await scrollPos("#editScroll");
+        assert.ok(synced > 0 && synced < 700);
+        await page.waitForTimeout(120);
+        assert.equal(await scrollPos("#editScroll"), synced);
+        await scrollTo("#editScroll", 0);
       }
+      await checkWidth("#title", "#tools", ".cm-content");
+      if (!mobile) {
+        await page.locator("article h2").first().waitFor();
+        const firstPara = await page.locator("article p").first().boundingBox();
+        const firstLine = await page
+          .locator(".cm-line:not(.empty)")
+          .first()
+          .boundingBox();
+        assert.ok(
+          Math.abs(firstPara.y - firstLine.y) < 3,
+          "opening paragraphs align",
+        );
+        await checkScroll();
+        await scrollTo("#editScroll", 1250);
+        const before = await scrollPos("#readScroll");
+        for (const name of ["Source", "Write"]) {
+          await click("[data-mode=" + name + "]");
+          await page.waitForTimeout(250);
+          const after = await scrollPos("#readScroll");
+          assert.ok(
+            Math.abs(before - after) < 5,
+            "preview stays at " +
+              before +
+              " when switching to " +
+              name +
+              ", got " +
+              after,
+          );
+        }
+        await click("[data-mode=Preview]");
+        assert.ok(await page.evaluate(() => scrollY > 250));
+        await click("[data-mode=Write]");
+        await page.waitForTimeout(200);
+        assert.ok(Math.abs(before - (await scrollPos("#readScroll"))) < 100);
+        await scrollTo("#editScroll", 0);
+        await page.setViewportSize({ width: 1000, height: 740 });
+        await checkWidth("#title", "#tools", ".cm-content");
+        await shot("laptop");
+        await page.setViewportSize({ width: 960, height: 740 });
+        await page.locator("#reader").waitFor({ state: "hidden" });
+        assert.equal(await page.locator("#reader").isVisible(), false);
+        await page.setViewportSize({ width: 1800, height: 900 });
+        await page.locator("main.split").waitFor();
+        await checkWidth("#title", "#tools", ".cm-content");
+        await shot("large");
+        await scrollTo("#readScroll", 100000);
+        assert.ok(
+          await page
+            .locator("#editScroll")
+            .evaluate(
+              (el) => el.scrollHeight - el.clientHeight - el.scrollTop < 2,
+            ),
+        );
+        await scrollTo("#readScroll", 0);
+        await page.setViewportSize({ width: 1280, height: 900 });
+      } else assert.equal(await page.locator("#reader").isVisible(), false);
       await shot("article");
       await click("[data-mode=Source]");
       await checkWidth("#yaml", "#tools", ".cm-content");
+      if (!mobile) await checkScroll();
       await click("[data-mode=Preview]");
-      await checkWidth("#title", "article");
+      await checkWidth("#previewTitle", "article");
+      const writingBounds = await page.locator("article").boundingBox();
       await click("[data-mode=Write]");
       assert.equal(await page.locator("#save").isDisabled(), true);
       await click(".back");
@@ -218,7 +305,7 @@ try {
             lines.map((el) => [el.offsetTop, el.offsetHeight, el.textContent]),
           );
       const baseline = await geometry();
-      const bold = page.getByText("bold", { exact: true });
+      const bold = content.getByText("bold", { exact: true });
       await bold.click();
       assert.equal(
         await bold.evaluate((el) => getComputedStyle(el).fontWeight),
@@ -272,20 +359,49 @@ try {
         i < 8 && !(await page.locator(".jsx-name").count());
         i++
       ) {
-        await page.evaluate(() => window.scrollBy(0, innerHeight * 0.7));
+        await page.evaluate(() =>
+          (document.querySelector(".split #editScroll") || window).scrollBy(
+            0,
+            innerHeight * 0.7,
+          ),
+        );
         await page.waitForTimeout(90);
       }
       await page.locator(".jsx-name").first().waitFor();
-      await page.evaluate(() => window.scrollTo(0, 0));
+      await page.evaluate(() =>
+        (document.querySelector(".split #editScroll") || window).scrollTo(0, 0),
+      );
       await click("[data-mode=Preview]");
       await page.locator(".componentPreview").first().waitFor();
       assert.ok(
         !(await page.locator("article").innerText()).includes("import {"),
       );
-      await page.evaluate(() => window.scrollTo(0, 0));
+      await page.evaluate(() =>
+        (document.querySelector(".split #editScroll") || window).scrollTo(0, 0),
+      );
       await click("[data-mode=Source]");
       await page.locator(".js-keyword").first().waitFor();
       await shot("source");
+      if (!mobile) {
+        await page.fill("#yaml", "---\ntitle: Another demo\n---\n");
+        await page.getByRole("heading", { name: "Another demo" }).waitFor();
+        await content.focus();
+        await page.keyboard.press("Meta+a");
+        await page.keyboard.insertText(
+          'import NewDemo from "./NewDemo"\n\n<NewDemo',
+        );
+        await page.locator("#previewWarning").waitFor();
+        await page.keyboard.insertText(
+          " />\n\n<details><summary>Extra</summary>Okay</details>",
+        );
+        await page
+          .locator("article .componentPreview")
+          .filter({ hasText: "NewDemo" })
+          .waitFor();
+        await page.locator("article summary").waitFor();
+        assert.equal(await page.locator("#previewWarning").isVisible(), false);
+        await shot("component");
+      }
       resume();
       hold = null;
       await click(".back");
@@ -295,6 +411,14 @@ try {
       await page.keyboard.insertText(
         "A morning above the clouds.\n\n## At the summit\n\nThe **last mile** was the steepest.",
       );
+      if (!mobile) {
+        await page.locator("article strong").waitFor();
+        assert.equal(await page.locator("#previewTitle").innerText(), "Travel");
+        assert.equal(
+          await content.evaluate((el) => el === document.activeElement),
+          true,
+        );
+      }
       await page.reload();
       await content.waitFor();
       assert.match(await content.innerText(), /steepest/);
@@ -318,7 +442,11 @@ try {
       await page.fill("#alt", "Hiking in the Smokies");
       await click("#square");
       await click("#apply");
-      await page.locator('img[alt="Hiking in the Smokies"]').waitFor();
+      await page.locator('.inlinePhoto[alt="Hiking in the Smokies"]').waitFor();
+      if (!mobile)
+        await page
+          .locator('article img.square[alt="Hiking in the Smokies"]')
+          .waitFor();
       if (!mobile) {
         await page.evaluate(() =>
           navigator.serviceWorker.ready.then(() => true),
@@ -341,7 +469,7 @@ try {
       failure = 409;
       await click("#save");
       await page.getByText("Compare", { exact: true }).click();
-      await page.locator("details").waitFor();
+      await page.locator(".workspace > details").waitFor();
       await click("#notice button");
       await click(".decision [value=accept]");
       await page.getByText("Review your changes and save.").waitFor();

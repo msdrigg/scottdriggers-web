@@ -1,3 +1,4 @@
+import { linkedScroll, readingPosition } from "./panes.js";
 import { dateLabel, draftDate, newestFirst } from "./dates.js";
 import { setup } from "./setup.js";
 import "./style.css";
@@ -167,7 +168,7 @@ async function readPhoto(name) {
   return stored && new Blob([stored.bytes], { type: stored.type });
 }
 async function edit() {
-  const [{ split, slugify, changeFields, template }, { writer, preview }] =
+  const [{ split, slugify, changeFields, template }, { writer }] =
     await modules;
   let recovered = JSON.parse(localStorage.getItem(prefix + key));
   const original = blog.posts.find((p) => p.folder === key);
@@ -222,11 +223,14 @@ async function edit() {
   <a class="back" aria-label="All posts" href="/">${icon(ArrowLeft)}<span>Posts</span></a>
   <nav>${["Write", "Source", "Preview"].map((m) => `<button data-mode="${m}">${m}</button>`).join("")}</nav>
   <button class="primary" id="save">Save</button></header>
-  <section>
+  <section class="workspace">
   <div class="line meta"><span id="state"></span><time hidden id="postDate"></time><span id="count"></span><span class="filetype">${post.filename === "index.mdx" ? "MDX" : "Markdown"}</span>
   <button id="settings">${icon(SlidersHorizontal)} Details</button>
   <button id="publish">Publish…</button></div>
   <p id="notice" role="alert" hidden></p>
+  <div id="panes">
+  <div id="compose">
+  <div id="editScroll">
   <textarea id="title" rows="1" placeholder="Post title" aria-label="Post title"></textarea>
   <div id="fields" hidden><label>Tags, separated by commas<input id="tags"></label>
   <label>Slug<input id="slug" autocapitalize="none"></label><label>Description<textarea id="description"></textarea></label>
@@ -239,7 +243,15 @@ async function edit() {
     .join("")}</div>
   <input hidden type="file" id="file" accept="image/*">
   <label hidden id="raw">Frontmatter<textarea id="yaml" spellcheck="false"></textarea></label>
-  <div id="editor"></div><article hidden></article>
+  <div id="editor"></div>
+  </div></div>
+  <div id="reader" hidden>
+    <div id="previewBar"><span>Live preview</span><small>${post.filename === "index.mdx" ? "Static MDX" : "Markdown"}</small></div>
+    <div id="readScroll" tabindex="0" role="region" aria-label="Post preview">
+      <div id="previewDoc"><h1 id="previewTitle"></h1><p id="previewWarning" role="status" hidden></p><article></article></div>
+    </div>
+  </div>
+  </div>
   </section>
   <footer><span id="sync" role="status"></span><a id="commit" target="_blank" rel="noopener"></a></footer>
   <dialog><h2>Publish this draft?</h2><p>This commits the post and its files to GitHub and triggers the public site build. Future dates also publish immediately.</p><label>Publication date<input type="date" id="date"></label><div class="line"><button id="cancel">Cancel</button><button class="primary" id="confirm">Publish</button></div></dialog>`;
@@ -325,6 +337,7 @@ async function edit() {
       );
     }
     update();
+    queuePreview();
   }
   raw.value = yaml;
   let initialMode = "Write";
@@ -352,6 +365,11 @@ async function edit() {
   $("#tools").onmousedown = (e) => e.preventDefault();
   $("#settings").onclick = () => {
     $("#fields").hidden = !$("#fields").hidden;
+    if (isSplit() && !$("#fields").hidden) {
+      left.scrollTop = 0;
+      $("#tags").focus({ preventScroll: true });
+    }
+    refreshScroll();
   };
   for (const id of ["title", "tags", "slug", "description"]) {
     const input = $("#" + id);
@@ -372,7 +390,102 @@ async function edit() {
     resize(raw);
     backup();
   };
-  let mode;
+  let mode,
+    previewTimer,
+    revision = 0;
+  const desktop = matchMedia("(min-width: 1000px)");
+  const left = $("#editScroll"),
+    right = $("#readScroll");
+  const isSplit = () => root.classList.contains("split");
+  const refreshScroll = linkedScroll(editor.view, left, right, isSplit);
+  const isMdx = post.filename === "index.mdx";
+  let renderedBody;
+  function queuePreview(immediate = false) {
+    clearTimeout(previewTimer);
+    const id = ++revision;
+    if ($("#reader").hidden) return;
+    async function draw() {
+      const warning = $("#previewWarning");
+      try {
+        let titleText = title.value,
+          invalid = false;
+        if (mode === "Source") {
+          try {
+            titleText = split(raw.value).data.title || "";
+          } catch {
+            invalid = true;
+          }
+        }
+        $("#previewTitle").textContent = titleText || "Untitled";
+        if (renderedBody !== body) {
+          const { render } = await import("./preview.js");
+          if (id !== revision) return;
+          const result = render(body, resolve, isMdx);
+          $("#previewDoc").classList.toggle(
+            "leadingBlank",
+            /^\s*\n/.test(body),
+          );
+          const article = $("article");
+          const expanded = [...article.querySelectorAll("details")].map(
+            (el) => el.open,
+          );
+          const scroll = right.scrollTop;
+          // Keep unchanged blocks mounted so typing doesn't reload photos.
+          const template = document.createElement("template");
+          template.innerHTML = result.html;
+          const fresh = template.content;
+          let start = 0;
+          while (
+            fresh.firstChild?.isEqualNode(article.childNodes[start] ?? null)
+          ) {
+            fresh.firstChild.remove();
+            start++;
+          }
+          let end = article.childNodes.length;
+          while (
+            end > start &&
+            fresh.lastChild?.isEqualNode(article.childNodes[end - 1])
+          ) {
+            fresh.lastChild.remove();
+            end--;
+          }
+          while (end > start) article.childNodes[--end].remove();
+          article.insertBefore(fresh, article.childNodes[start] ?? null);
+          article.querySelectorAll("details").forEach((el, i) => {
+            if (i < expanded.length) el.open = expanded[i];
+          });
+          right.scrollTop = scroll;
+          renderedBody = body;
+          warning.dataset.body = result.warning;
+        }
+        warning.textContent = invalid
+          ? "Check the YAML frontmatter."
+          : warning.dataset.body || "";
+        warning.hidden = !warning.textContent;
+        refreshScroll();
+      } catch {
+        warning.hidden = false;
+        warning.textContent =
+          "Preview unavailable. Your source is still editable.";
+      }
+    }
+    if (immediate) draw();
+    else previewTimer = setTimeout(draw, 90);
+  }
+  function layout() {
+    const sideBySide = desktop.matches && mode !== "Preview";
+    root.classList.toggle("split", sideBySide);
+    $("#compose").hidden = mode === "Preview";
+    $("#reader").hidden = !sideBySide && mode !== "Preview";
+    if (sideBySide) $("#compose").prepend($("#tools"));
+    else $("#file").before($("#tools"));
+    resize(title);
+    resize(raw);
+    editor.view.requestMeasure();
+    queuePreview(true);
+    refreshScroll();
+  }
+  desktop.addEventListener("change", layout);
   function switchMode(next) {
     if (next !== "Source") {
       if (!/\n---[ \t]*\n$/.test(raw.value)) {
@@ -386,6 +499,12 @@ async function edit() {
         return;
       }
     }
+    // While source formatting changes, keep the visible preview paragraph fixed.
+    const keepReading =
+      desktop.matches && mode && (mode === "Preview" || next === "Preview")
+        ? readingPosition(right, isSplit())
+        : null;
+    const followPreview = isSplit() && right.scrollTop > 0;
     mode = next;
     root.dataset.mode = mode;
     for (const b of document.querySelectorAll("nav button"))
@@ -395,18 +514,10 @@ async function edit() {
 
     $("#raw").hidden = mode !== "Source";
     title.hidden = mode === "Source";
-    title.readOnly = mode === "Preview";
-    $("article").hidden = mode !== "Preview";
-    $("#editor").hidden = $("#tools").hidden = mode === "Preview";
-    if (mode === "Preview") {
-      $("article").innerHTML = preview(
-        body,
-        resolve,
-        post.filename === "index.mdx",
-      );
-    } else editor.mode(mode === "Source");
-    resize(title);
-    resize(raw);
+    if (mode !== "Preview") editor.mode(mode === "Source");
+    layout();
+    keepReading?.(isSplit());
+    if (isSplit() && (followPreview || keepReading)) refreshScroll(1);
   }
   document
     .querySelectorAll("nav button")
