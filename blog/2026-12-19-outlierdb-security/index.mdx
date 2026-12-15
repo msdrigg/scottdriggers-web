@@ -1,25 +1,45 @@
 ---
-title: What I reported to Outlier DB
+draft: true
+title: Outlier DB Security Research
 slug: outlierdb-security
 authors: msdrigg
 tags: [security, bjj]
 ---
 
-I’d just started Brazilian jiu-jitsu when I found Outlier DB. While checking how the site handled match data, I created a test match between one grappler and himself. I deleted the match and never redeemed the 250 points I earned.
+I’d just started Brazilian jiu-jitsu when I found Outlier DB. The site itself provides a searchable database of labeled BJJ competition matches for aspiring competitors to review. At the same time I was impressed with the amount of searchable footage, but it was clear (at the time in September 2024) that on the development side, the Outlier DB was really just one or two guys with limited technical experience (or time). They were clearly really passionate about BJJ and had put a lot of time into the content. But they were relying on some simple design primitives and the account creation flow was janky enough that I got curious about the overall security of the site.
+
+TLDR: the sites security was a bit lacking.
 
 {/* truncate */}
 
+## Security Findings
+
 **Pricing context.** In September 2024, the individual plan cost **$20/month**, with a **$12/month grandfathered rate**. In December 2026, the individual subscription UI offers **$20/month** or **$169/year**, while eligible grandfathered accounts retain the **$12/month** option.
 
-- **September 5, 2024.** I emailed Jake about five checks I thought the server was missing. Who could edit a profile, read paid content, add or change match data, get the old $12 rate, or use the site without accepting the terms?
-- **September 11.** Jake replied that the team was rebuilding the site and planned to address the issues as part of the rebuild.
-- **December 14, 2026.** I checked the live backend without a sign-in token. It returned HTTP 401 for a read and empty update of my old profile, a one-result search, recent searches, match clips, and a search-counter increment. The old backend address from the email now returns “Application not found,” and the current app sends a Firebase ID token with its requests. **The original missing-authentication behavior is patched on the routes I tested.**
+## Developer Response
+
+- I run some websites so I know what it's like to get security findings in your inbox
+- Outlining all the vulns seen so far immedaitely in the first email
+- He assured me that they would be fixed in the rewirte
+- I Followed up 18 months later saying I was going to post aobut this
+- He never responded
+
+## Stuff that was never fixed
+
+I checked the live backend without a sign-in token. It returned HTTP 401 for a read and empty update of my old profile, a one-result search, recent searches, match clips, and a search-counter increment. The old backend address from the email now returns “Application not found,” and the current app sends a Firebase ID token with its requests. **The original missing-authentication behavior is patched on the routes I tested.**
 - **Controlled-account follow-up.** I created two free accounts. Account A received HTTP 403 when reading or empty-updating account B’s profile, and HTTP 404 when trying to rename or delete B’s private test folders. **Cross-account authorization worked on those routes.** The remaining results were mixed:
   - A free account with `termsOfService: false` received HTTP 200 and search results, so terms acceptance was not enforced on the tested search route.
   - The account also received results for the subscriber-only `#exclusivevideo` tag. Another free account still received search results after using all 10 free searches. **The tested subscription limits were not enforced by the backend.**
   - A non-grandfathered account submitted the old price ID and received a Stripe checkout page offering **$12.00 per month**. I did not enter payment details or complete checkout. **The grandfathered-price restriction was only enforced in the UI on this flow.**
 
   The test folders were deleted afterward. Other write routes and AI usage limits remain untested.
+
+## Disclosure Timeline
+
+- **September 5, 2024.** I emailed Jake about issues I found.
+- **September 11, 2024** Jake replied that the team was already rebuilding the site and planned to address the issues as part of the rebuild.
+- **February 2, 2026** I email Jake disclosing that I am going to publish these findings on my blog in 30 days (oops this came a little late).
+- **December 14, 2026.** I checked everything again and while the impersonation issues were fixed, the price-evasion issues were not.
 
 ![My September 5 email to limibjj, titled “Security Analysis of OutlierDB.com”](./assets/disclosure.png)
 
@@ -32,7 +52,7 @@ Hi limibjj,
 
 I took a look at your website because I started BJJ recently, and while I was there I got curious about the security of your systems. After taking a look, I wanted to inform you of a few potential security vulnerabilities, so I wrote up a report for you here:
 
-Before you get worried that I am a bad dude or that you have a huge risk, please be assured that this is the last you’ll hear from me unless you want to ask me any questions about this analysis. I am not asking for any kind of bug bounty, or looking for any compensation of any kind. I am just a developer who happens to do BJJ and is interested in security analysis. I also do reserve the right to post a blog post about my analysis here on my small personal blog (https://mr.scot/blog), but I will wait at least 90 days before blogging about it to ensure you have enough time to resolve any issues you want to resolve.
+Before you get worried that I am a bad dude or that you have a huge risk, please be assured that this is the last you’ll hear from me unless you want to ask me any questions about this analysis. I am not asking for any kind of bug bounty, or looking for any compensation of any kind. I am just a developer who happens to do BJJ and is interested in security analysis. I also do reserve the right to post a blog post about my analysis here on my small personal blog [you are here], but I will wait at least 90 days before blogging about it to ensure you have enough time to resolve any issues you want to resolve.
 
 _Security Analysis:_
 

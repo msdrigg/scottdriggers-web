@@ -233,7 +233,7 @@ export function ProjectList({ items }: { items: Project[] }) {
                                 <Cover
                                     post={post}
                                     thumbnail
-                                    mobileThumbnailWidth={104}
+                                    thumbnailSizes="(max-width: 740px) 104px, 128px"
                                 />
                             )
                         )}

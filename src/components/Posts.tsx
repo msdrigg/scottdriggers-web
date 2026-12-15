@@ -10,17 +10,17 @@ import { posts, tagSlug, type Post } from "@/lib/posts";
 export function Cover({
     post,
     thumbnail = false,
-    mobileThumbnailWidth = 88,
+    thumbnailSizes = "(max-width: 740px) 88px, 128px",
 }: {
     post: Post;
     thumbnail?: boolean;
-    mobileThumbnailWidth?: number;
+    thumbnailSizes?: string;
 }) {
     if (!(thumbnail ? post.thumbnail : post.cover)) return null;
     const kind = thumbnail ? "thumbnail" : "cover";
     const widths = thumbnail ? thumbnailWidths : headerWidths;
     const sizes = thumbnail
-        ? `(max-width: 740px) ${mobileThumbnailWidth}px, 128px`
+        ? thumbnailSizes
         : "(max-width: 740px) calc(100vw - 44px), min(728px, 100vw - 64px)";
     const srcSet = (format: (typeof formats)[number]) =>
         widths
@@ -100,11 +100,31 @@ export function Index({
     title: string;
     items?: Post[];
 }) {
+    const ideas = items.filter((post) => post.date === null);
+    const dated = items.filter((post) => post.date !== null);
     return (
         <>
             <h1>{title}</h1>
             <Tags />
-            <List items={items} />
+            {ideas.length > 0 && (
+                <section>
+                    <h2>Ideas</h2>
+                    <div className="ideas">
+                        {ideas.map((post) => (
+                            <Link key={post.slug} href={`/blog/${post.slug}/`}>
+                                <Cover
+                                    post={post}
+                                    thumbnail
+                                    thumbnailSizes="80px"
+                                />
+                                {post.title}
+                            </Link>
+                        ))}
+                    </div>
+                </section>
+            )}
+            {ideas.length > 0 && dated.length > 0 && <h2>Posts</h2>}
+            {dated.length > 0 && <List items={dated} />}
             <div className="more">
                 <Link href="/blog/archive/">Archive</Link>
                 <a href="/blog/rss.xml">RSS</a>

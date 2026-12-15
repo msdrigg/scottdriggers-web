@@ -180,8 +180,11 @@ export function readPosts(): Post[] {
     }
     return result.sort((a, b) => {
         if (a.draft !== b.draft) return a.draft ? -1 : 1;
-        if (a.draft) return a.title.localeCompare(b.title);
-        return (b.date ?? "").localeCompare(a.date ?? "");
+        if (a.date === null || b.date === null) {
+            if (a.date === b.date) return a.title.localeCompare(b.title);
+            return a.date === null ? -1 : 1;
+        }
+        return b.date.localeCompare(a.date);
     });
 }
 
