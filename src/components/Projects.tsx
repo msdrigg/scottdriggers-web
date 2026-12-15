@@ -150,7 +150,10 @@ export const past: Project[] = [
 export function Stars({ count }: { count: number }) {
     return (
         <span className="stars">
-            <span aria-hidden="true">★</span> {count}{" "}
+            <svg aria-hidden="true" viewBox="0 0 20 20" fill="currentColor">
+                <path d="M10 0 13 6.7 20 7.5 14.8 12.4 16.2 19.5 10 16 3.8 19.5 5.2 12.4 0 7.5 7 6.7Z" />
+            </svg>{" "}
+            {count}{" "}
             <span className="sr-only">GitHub </span>stars
         </span>
     );

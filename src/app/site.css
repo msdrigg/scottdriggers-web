@@ -602,7 +602,10 @@ article {
 .stars {
     white-space: nowrap;
 }
-.stars > span[aria-hidden] {
+.stars svg {
+    display: inline;
+    height: 1cap;
+    vertical-align: baseline;
     color: #e9be6c;
 }
 .portfolio h1 {
@@ -676,6 +679,10 @@ article {
     padding-block: 15px;
 }
 @media (max-width: 740px) {
+    .stars svg {
+        height: 0.9em;
+        vertical-align: calc(0.5cap - 0.45em);
+    }
     .highlights,
     .projectTable li {
         grid-template-columns: 1fr;
