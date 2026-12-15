@@ -55,6 +55,15 @@ function repository() {
   };
   return { api, writes };
 }
+test("editor saves credit Scott Driggers as the author", async () => {
+  const { api, writes } = repository();
+  await save(api, { source, folder: "draft-test", revision: "rev" }, []);
+  const commit = writes.find((write) => write.path === "/git/commits");
+  assert.deepEqual(commit.body.author, {
+    name: "Scott Driggers",
+    email: "code@msd3.io",
+  });
+});
 test("publish moves the complete existing subtree in a single non-forced commit", async () => {
   const { api, writes } = repository();
   const result = await save(

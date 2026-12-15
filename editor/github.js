@@ -219,6 +219,7 @@ export async function save(api, input, images) {
     });
   const root = await api("/git/trees", { base_tree: tree, tree: changes });
   const commit = await api("/git/commits", {
+    author: { name: "Scott Driggers", email: "code@msd3.io" },
     tree: root.sha,
     parents: [head],
     message:
