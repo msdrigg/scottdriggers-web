@@ -8,3 +8,6 @@ next-env.d.ts
 .DS_Store
 .env*.local
 npm-debug.log*
+
+# Raw email exports kept locally for reference
+blog/**/*.eml

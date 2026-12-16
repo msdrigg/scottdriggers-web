@@ -675,8 +675,8 @@ My first step was to setup `tcpdump` on my home router to capture traffic betwee
 
 From here I did some googling and found two projects that had implemented the audio streaming protocol for Roku TV's.
 
--   [RPListening](https://github.com/alin23/roku-audio-receiver) (Java + FFPlay for audio playback)
--   [roku-audio-receiver](https://github.com/runz0rd/RPListening) (Python + GStreamer for audio playback)
+-   [RPListening](https://github.com/runz0rd/RPListening) (Java + FFPlay for audio playback)
+-   [roku-audio-receiver](https://github.com/alin23/roku-audio-receiver) (Python + GStreamer for audio playback)
 
 I got the Java project to build and run on my computer, and the audio actually played, but I was never able to get the `roku-audio-receiver` to work because python dependencies suck. From looking these projects, I could tell that the protocol sent some stream initiation packets over RTCP (`NCLI` and `VDLY`) and waited for responses. After this handshake, these programs decoded the packets with the `opus` codec and sent them to the audio output. Additionally, these apps periodically send a RTCP recipient report to the TV to keep the stream alive.
 
