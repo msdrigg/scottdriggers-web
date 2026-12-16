@@ -3,7 +3,8 @@ slug: future-of-third-party-roku-remotes
 title: What's the Future for Third-Party Roku Remotes?
 authors: msdrigg
 tags:
-    - roam
+  - roam
+date: 2027-01-15
 ---
 
 :::warning
