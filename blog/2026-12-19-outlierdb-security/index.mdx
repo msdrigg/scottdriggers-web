@@ -14,6 +14,13 @@ TLDR: the sites security was a bit lacking.
 
 ## Security Findings
 
+
+So this application was built on a fire base backend, which is pretty common for sites like this that won’t authentication supported out of the box by a managed service. Fire base also provides some pre-existing primitives for database, which is shared across the application but can be segmented per user if you do it right they did their payments through stripe. 
+
+
+
+This is all pretty common and can easily be secured. Firebase is also interesting because it's commonly recommended for people building cross-platform applications like Flutter or anything in the Android world. In fact, you kind of have to use Firebase even if you want to send notifications for an application that is not built on Firebase. So none of this is that surprising. But Firebase also makes it very easy for you to expose whole resources and even your whole database to unauthenticated users. I guess that's not different from any other database service where you can allow something like SQL injection or just unauthenticated routes. But I think Firebase is known for this because it's often marketed at people who don't have very much time or who are getting into development for the first time or who are outsourcing an application to somebody who meets those criterion. This application didn't have anything quite as bad as full database exposure, but it did offer cross-account authenticated calls, meaning that I could make any call on behalf of any user, including changing some of their profile details and accessing their account-specific records, such as the videos they viewed or anything else stored at the account level. Now, this actually was a bit restricted becau
+
 **Pricing context.** In September 2024, the individual plan cost **$20/month**, with a **$12/month grandfathered rate**. In December 2026, the individual subscription UI offers **$20/month** or **$169/year**, while eligible grandfathered accounts retain the **$12/month** option.
 
 ## Developer Response
