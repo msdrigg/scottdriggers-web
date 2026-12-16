@@ -14,7 +14,9 @@ In MDX posts the preview renders Markdown, common HTML elements and local image 
 
 Text is backed up on each change in this browser. Processed photos and the last post list are stored in IndexedDB. After a successful online load, the cached shell supports offline writing. On later visits the editor opens the cached document while checking GitHub for updates. If the post changed elsewhere, it offers to reload without replacing unsaved work. Uploads and commits require a connection. Local changes do not sync between devices or survive clearing browser storage. Sign out clears the cached library but retains unsaved work. Use a trusted device.
 
-Save commits to main, including referenced uploads. Published post saves trigger a site rebuild. New posts start as Markdown drafts. **The GitHub repository is public, including drafts and photos.** Publish moves a draft subtree to a dated directory. A future date will still publish immediately. The GitHub commit link confirms the save, not the success of the Pages build.
+Save commits to main, including referenced uploads. Published post saves trigger a site rebuild. New posts start as Markdown drafts. **The GitHub repository is public, including drafts and photos.** Publish moves a draft subtree to a dated directory. A future date will still publish immediately.
+
+To rename a post, edit the title, or change **Slug** in Details to move the folder and URL. The **Date** field in Details sets a draft's planned publication date, or moves a published post to a new dated folder. In Source, edit `slug:` or `date: YYYY-MM-DD` in the frontmatter instead. A date stays in a draft's frontmatter until Publish moves it into the folder name. Renaming a published post changes its URL, and the old link no longer works. The GitHub commit link confirms the save, not the success of the Pages build.
 
 A stale revision blocks a save. Compare the current GitHub source, merge edits locally and explicitly accept the latest revision as the base. If the original folder moved, copy changes into its new location. A rejected push never forces the branch.
 

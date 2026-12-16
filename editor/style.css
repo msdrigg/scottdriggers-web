@@ -182,6 +182,7 @@ main[data-dirty="true"] #sync::before {
   gap: 4px 24px;
 }
 #fields label:last-of-type,
+#fields .wide,
 #fields small {
   grid-column: 1/-1;
 }

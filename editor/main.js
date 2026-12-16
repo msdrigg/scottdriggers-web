@@ -233,8 +233,9 @@ async function edit() {
   <div id="editScroll">
   <textarea id="title" rows="1" placeholder="Post title" aria-label="Post title"></textarea>
   <div id="fields" hidden><label>Tags, separated by commas<input id="tags"></label>
-  <label>Slug<input id="slug" autocapitalize="none"></label><label>Description<textarea id="description"></textarea></label>
-  <small>GitHub is public, including drafts. The website hides drafts until publication.</small></div>
+  <label>${post.draft ? "Planned date" : "Publication date"}<input type="date" id="day"></label>
+  <label class="wide">Slug<input id="slug" autocapitalize="none"></label><label>Description<textarea id="description"></textarea></label>
+  <small>${post.draft ? "" : "Changing the slug or date moves the post to a new URL. "}GitHub is public, including drafts. The website hides drafts until publication.</small></div>
   <div id="tools">${Object.entries(buttons)
     .map(
       ([id, node]) =>
@@ -275,6 +276,15 @@ async function edit() {
     $("#slug").value =
       data.slug ?? post.folder?.replace(/^(draft|\d{4}-\d\d-\d\d)-/, "") ?? "";
     $("#description").value = data.description || "";
+    $("#day").value = draftDate(data.date) ?? draftDate(post.date) ?? "";
+  }
+  // A date in the frontmatter wins over the folder until the next save.
+  function postDay() {
+    try {
+      const { date } = split(raw.value).data;
+      if (date !== undefined) return draftDate(date);
+    } catch {}
+    return draftDate(post.date);
   }
   document.addEventListener("keydown", (e) => {
     if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "s") {
@@ -286,7 +296,7 @@ async function edit() {
     root.dataset.draft = String(post.draft);
     root.dataset.dirty = String(dirty);
     $("#state").textContent = post.draft ? "Draft" : "Published";
-    const date = draftDate(post.date);
+    const date = postDay();
     const time = $("#postDate");
     time.hidden = !date;
     if (date) {
@@ -371,7 +381,14 @@ async function edit() {
     }
     refreshScroll();
   };
-  for (const id of ["title", "tags", "slug", "description"]) {
+  const inputs = {
+    title: "title",
+    tags: "tags",
+    day: "date",
+    slug: "slug",
+    description: "description",
+  };
+  for (const [id, field] of Object.entries(inputs)) {
     const input = $("#" + id);
     input.oninput = () => {
       if (id === "title") resize(title);
@@ -382,7 +399,8 @@ async function edit() {
               .map((t) => t.trim())
               .filter(Boolean)
           : input.value;
-      raw.value = changeFields(raw.value, { [id]: value || undefined });
+      raw.value = changeFields(raw.value, { [field]: value || undefined });
+      if (id === "day" && value) $("#date").value = value;
       backup();
     };
   }
@@ -633,7 +651,10 @@ async function edit() {
     new Date(Date.now() - new Date().getTimezoneOffset() * 60000)
       .toISOString()
       .slice(0, 10);
-  $("#publish").onclick = () => dialog.showModal();
+  $("#publish").onclick = () => {
+    $("#date").value = postDay() ?? $("#date").value;
+    dialog.showModal();
+  };
   $("#cancel").onclick = () => dialog.close();
   $("#confirm").onclick = () => {
     dialog.close();

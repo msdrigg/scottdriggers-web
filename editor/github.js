@@ -158,16 +158,33 @@ export async function save(api, input, images) {
     data.draft === undefined || typeof data.draft === "boolean",
     "Draft must be true or false.",
   );
+  check(
+    data.date === undefined || draftDate(data.date),
+    "Write the date as YYYY-MM-DD.",
+  );
+  // The folder carries the slug and publication date. Changing either field
+  // renames the folder; dated folders take a date field and drop it again.
+  const [, stamp = "draft"] =
+    /^(draft|\d{4}-\d\d-\d\d)-/.exec(previous?.folder ?? "") ?? [];
   let folder = previous?.folder ?? "draft-" + slug;
+  if (previous && slug !== previous.slug) folder = stamp + "-" + slug;
   if (input.publish) {
     check(
-      previous?.draft !== false && /^\d{4}-\d\d-\d\d$/.test(input.date),
+      previous?.draft !== false && draftDate(input.date),
       "Check the publication date.",
     );
     folder = input.date + "-" + slug;
-    if (data.draft !== undefined)
-      source = changeFields(source, { draft: undefined });
-  } else if (previous && !postFolder(folder, data).draft && previous.draft) {
+    if (data.draft !== undefined || data.date !== undefined)
+      source = changeFields(source, { draft: undefined, date: undefined });
+  } else if (stamp !== "draft" && data.date !== undefined) {
+    folder = data.date + "-" + slug;
+    source = changeFields(source, { date: undefined });
+  }
+  if (
+    !input.publish &&
+    previous?.draft &&
+    !postFolder(folder, split(source).data).draft
+  ) {
     throw new Problem("Use Publish to make this draft public.");
   }
   check(

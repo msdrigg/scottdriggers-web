@@ -21,7 +21,7 @@ test("all current Markdown and MDX sources survive a body edit", () => {
     }
 });
 const source = "---\ntitle: Test\nslug: test\n---\n\nBody";
-function repository() {
+function repository(folder = "draft-test", text = source) {
   const writes = [];
   const api = async (path, body, method) => {
     if (path === "/graphql")
@@ -33,11 +33,11 @@ function repository() {
                 oid: "HEAD",
                 tree: { oid: "root" },
                 file: {
-                  oid: "blog",
+                  oid: "blog:" + folder + text,
                   object: {
                     entries: [
                       {
-                        name: "draft-test",
+                        name: folder,
                         oid: "rev",
                         object: { entries: [{ name: "index.mdx" }] },
                       },
@@ -46,7 +46,7 @@ function repository() {
                 },
               },
             },
-            p0: { text: source },
+            p0: { text },
           },
         },
       };
@@ -88,6 +88,90 @@ test("publish moves the complete existing subtree in a single non-forced commit"
     path: "/git/refs/heads/main",
     body: { sha: "sha3", force: false },
   });
+});
+test("changing the slug renames the folder and keeps its date", async () => {
+  const dated = "---\ntitle: Test\nslug: test\n---\n\nBody";
+  const { api, writes } = repository("2026-01-02-test", dated);
+  const result = await save(
+    api,
+    {
+      source: dated.replace("slug: test", "slug: renamed"),
+      folder: "2026-01-02-test",
+      revision: "rev",
+    },
+    [],
+  );
+  assert.equal(result.post.folder, "2026-01-02-renamed");
+  assert.equal(result.post.slug, "renamed");
+  assert.equal(writes[1].body.tree[0].path, "blog/2026-01-02-renamed");
+  assert.deepEqual(writes[1].body.tree[1], {
+    path: "blog/2026-01-02-test",
+    mode: "040000",
+    type: "tree",
+    sha: null,
+  });
+});
+test("a mismatched folder is not renamed unless the slug changes", async () => {
+  const { api } = repository("draft-old-name");
+  const result = await save(
+    api,
+    { source, folder: "draft-old-name", revision: "rev" },
+    [],
+  );
+  assert.equal(result.post.folder, "draft-old-name");
+});
+test("a date field moves a published post and leaves the frontmatter", async () => {
+  const dated = "---\ntitle: Test\nslug: test\n---\n\nBody";
+  const { api } = repository("2026-01-02-test", dated);
+  const result = await save(
+    api,
+    {
+      source: dated.replace("slug: test", "slug: test\ndate: 2025-07-04"),
+      folder: "2026-01-02-test",
+      revision: "rev",
+    },
+    [],
+  );
+  assert.equal(result.post.folder, "2025-07-04-test");
+  assert.equal(result.post.date, "2025-07-04");
+  assert.equal(result.post.source, dated);
+});
+test("drafts keep a planned date until publication", async () => {
+  const planned = source.replace("slug: test", "slug: test\ndate: 2027-03-01");
+  const { api } = repository();
+  const draft = await save(
+    api,
+    { source: planned, folder: "draft-test", revision: "rev" },
+    [],
+  );
+  assert.equal(draft.post.folder, "draft-test");
+  assert.equal(draft.post.date, "2027-03-01");
+  assert.equal(draft.post.draft, true);
+  const published = await save(
+    repository().api,
+    {
+      source: planned,
+      folder: "draft-test",
+      revision: "rev",
+      publish: true,
+      date: "2027-03-01",
+    },
+    [],
+  );
+  assert.equal(published.post.folder, "2027-03-01-test");
+  assert.doesNotMatch(published.post.source, /date:/);
+  await assert.rejects(
+    save(
+      repository().api,
+      {
+        source: source.replace("slug: test", "slug: test\ndate: soon"),
+        folder: "draft-test",
+        revision: "rev",
+      },
+      [],
+    ),
+    /YYYY-MM-DD/,
+  );
 });
 test("stale revisions and duplicate slugs cannot overwrite another post", async () => {
   const { api, writes } = repository();
