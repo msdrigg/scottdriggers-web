@@ -41,7 +41,7 @@ export default function About() {
             />
             <h1>About me</h1>
             <p>
-                I'm a software engineer. I graduated with a B.S. in physics and mathematics at Clemson
+                I'm a software engineer in Chicago. I graduated with a B.S. in physics and mathematics at Clemson
                 University in 2021, and I have been working as a software developer and startup founder since then.
             </p>
             <p>
@@ -52,7 +52,7 @@ export default function About() {
             </p>
             <p>
                 Outside of work, I enjoy ultimate frisbee, BJJ, hiking, rock climbing, and any other
-                outdoorsy stuff.
+                outdoorsy stuff. I'm also currently exploring Chicago so hmu if you live in the area and know cool places.
             </p>
             <h2>Experience</h2>
             {work.map(([date, title, org, text]) => (
