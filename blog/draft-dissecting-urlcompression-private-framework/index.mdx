@@ -2,22 +2,24 @@
 slug: dissecting-apples-url-compression-private-framework
 shortUrl: appclip
 image: cover-1200.jpg
-title: Dissecting Apples URL Compression Private Framework
+title: Making App Clip Codes by Dissecting Apple's URL Compression Private Framework
 authors: msdrigg
 tags:
     - projects
     - ios
 ---
 
+import AppClipCodeGenerator from "./AppClipCodeGenerator";
+
 :::warning
 Work in progress: outline
 :::
 
-<!--
+{/*
 OUTLINE. Hook: App Clip Codes can only be made with Apple's macOS-only tool or the
 App Store Connect API. I reverse engineered the format and wrote a generator whose
 SVGs are byte-identical to Apple's, then a Swift package that also renders them.
--->
+*/}
 
 ## Why I care
 
@@ -39,7 +41,7 @@ SVGs are byte-identical to Apple's, then a Swift package that also renders them.
     -   No documentation
 -   So: reverse engineer `AppClipCodeGenerator` 1.3.6 and `URLCompression.framework` in Ghidra :/
 
-<!-- truncate -->
+{/* truncate */}
 
 ## The pipeline, end to end
 
@@ -86,6 +88,16 @@ Diagram: URL → normalize → compress (≤128 bits) → codec (Reed-Solomon + 
 -   What's still unverified: custom colours (Apple's CLI asserts on every custom pair on my machine)
 -   Ghidra tips that helped (headless scripts, C++ name recovery)
 
+## Make your own App Clip Code
+
+This is a JavaScript port of the encoder running entirely in your browser. It produces the same SVG, byte for byte, as Apple's `AppClipCodeGenerator generate`. The URL has to compress into 128 bits, so shorter URLs and the shapes in the practical section above fit best.
+
+<AppClipCodeGenerator />
+
+-   The port is checked against the same 65 golden SVGs from Apple's CLI and the 7,539 fuzzed URLs as the Swift package
+-   It downloads URLCompression's frequency tables (about 1.7 MB) on first use
+-   A code only opens an App Clip if its URL is registered as an App Clip experience in App Store Connect
+
 ## swift-appclipcode
 
 -   Swift port: URL in, SVG out, on any platform including Linux. Link [the repo](https://github.com/msdrigg/swift-appclipcode)
@@ -98,7 +110,7 @@ Diagram: URL → normalize → compress (≤128 bits) → codec (Reed-Solomon + 
 
 ## Back to Apple Pay
 
--   Did decoding answer the original question? <!-- TODO: fill in what the Apple Pay codes contained, or say it is still open -->
+-   Did decoding answer the original question? {/* TODO: fill in what the Apple Pay codes contained, or say it is still open */}
 -   No decoder in the package yet. Mention as future work
 
 ## Takeaways
