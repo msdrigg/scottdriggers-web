@@ -30,6 +30,14 @@ export default {
             };
             config.plugins.push(
                 new webpack.ProvidePlugin({ Buffer: ["buffer/", "Buffer"] }),
+                // bplist-parser 0.9 imports "node:fs"; map it to the
+                // fallbacks above, which only match bare module names.
+                new webpack.NormalModuleReplacementPlugin(
+                    /^node:/,
+                    (resource) => {
+                        resource.request = resource.request.slice(5);
+                    },
+                ),
             );
         }
         return config;
