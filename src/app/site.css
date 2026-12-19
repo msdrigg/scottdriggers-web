@@ -327,7 +327,8 @@ article {
 .subscribe {
     margin: 48px 0 8px;
     padding: 24px;
-    border: 1px solid var(--line);
+    background: color-mix(in srgb, var(--wash) 60%, var(--paper));
+    border: 1px solid color-mix(in srgb, var(--blue) 35%, var(--line));
     border-radius: var(--image-radius);
 }
 .subscribe h2 {
@@ -339,8 +340,10 @@ article {
     gap: 10px;
     flex-wrap: wrap;
 }
+/* The input takes nearly all spare room on a shared line; once the button
+   wraps onto its own line it is the only item there and grows to full width. */
 .subscribe input[type="email"] {
-    flex: 1 1 220px;
+    flex: 999 1 220px;
     min-width: 0;
     padding: 9px 12px;
     background: var(--paper);
@@ -354,6 +357,7 @@ article {
     outline-offset: -1px;
 }
 .subscribe button {
+    flex: 1 0 auto;
     padding: 9px 18px;
     background: var(--blue);
     color: var(--paper);
