@@ -18,7 +18,8 @@ Terraform for the blog newsletter's dependencies. The Worker code is in
 ```sh
 aws sso login --profile personal
 export AWS_PROFILE=personal
-export CLOUDFLARE_API_TOKEN=…   # Zone DNS Edit on scottdriggers.com + Account D1 Edit
+# 1Password item: DNS Edit on scottdriggers.com + D1 Edit on Scotts Personal
+export CLOUDFLARE_API_TOKEN="$(op read 'op://Personal/Cloudflare Terraform scottdriggers-web/credential')"
 terraform init
 terraform apply
 

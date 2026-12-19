@@ -3,7 +3,8 @@
 #
 # Credentials:
 #   AWS:        the personal SSO profile, AWS_PROFILE=personal (aws sso login --profile personal)
-#   Cloudflare: CLOUDFLARE_API_TOKEN with Zone DNS Edit (scottdriggers.com)
+#   Cloudflare: CLOUDFLARE_API_TOKEN from 1Password "Cloudflare Terraform scottdriggers-web"
+#               (Zone DNS Edit on scottdriggers.com
 #               and Account D1 Edit (Scotts Personal)
 #
 # State is in s3://msdrigg-tfstate-219535923645 (see versions.tf). It holds the
