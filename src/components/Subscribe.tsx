@@ -65,8 +65,7 @@ export default function Subscribe() {
             )}
             {state.kind === "error" && <p role="alert">{state.message}</p>}
             <small>
-                No spam, just new posts. Unsubscribe anytime. Prefer feeds?{" "}
-                <a href="/blog/rss.xml">RSS</a>
+                Or follow the <a href="/blog/rss.xml">RSS feed</a>.
             </small>
         </section>
     );
