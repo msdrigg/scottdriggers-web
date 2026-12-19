@@ -324,6 +324,74 @@ article {
     gap: 10px;
     margin-bottom: 20px;
 }
+.subscribe {
+    margin: 48px 0 8px;
+    padding: 24px;
+    border: 1px solid var(--line);
+    border-radius: var(--image-radius);
+}
+.subscribe h2 {
+    font-size: 20px;
+    margin: 0 0 14px;
+}
+.subscribe form {
+    display: flex;
+    gap: 10px;
+    flex-wrap: wrap;
+}
+.subscribe input[type="email"] {
+    flex: 1 1 220px;
+    min-width: 0;
+    padding: 9px 12px;
+    background: var(--paper);
+    color: var(--ink);
+    border: 1px solid var(--line);
+    border-radius: 6px;
+    font: inherit;
+}
+.subscribe input[type="email"]:focus {
+    outline: 2px solid var(--blue);
+    outline-offset: -1px;
+}
+.subscribe button {
+    padding: 9px 18px;
+    background: var(--blue);
+    color: var(--paper);
+    border: 0;
+    border-radius: 6px;
+    font: inherit;
+    font-weight: 600;
+}
+.subscribe button:hover {
+    background: #a9c8ff;
+    color: var(--paper);
+}
+.subscribe button:disabled {
+    opacity: 0.6;
+    cursor: default;
+}
+.subscribe p {
+    margin: 12px 0 0;
+}
+.subscribe [role="alert"] {
+    color: #ff9b93;
+}
+.subscribe small {
+    display: block;
+    margin-top: 12px;
+    color: var(--soft);
+    font-size: 13px;
+}
+.subscribe small a {
+    color: var(--blue);
+}
+.subscribeTrap {
+    position: absolute;
+    left: -9999px;
+    width: 1px;
+    height: 1px;
+    opacity: 0;
+}
 .prose {
     font-size: 18px;
     line-height: 1.78;

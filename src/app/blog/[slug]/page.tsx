@@ -1,6 +1,7 @@
 import { AuthorLinks } from "@/components/AuthorLinks";
 import Link from "next/link";
 import SourcePanel from "@/components/SourcePanel";
+import Subscribe from "@/components/Subscribe";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { notFound } from "next/navigation";
@@ -92,6 +93,7 @@ export default async function Article(props: Props) {
                 <Content components={components} />
             </div>
             {post.sourceFiles.length > 0 && <SourcePanel slug={post.slug} />}
+            <Subscribe />
             <nav className="adjacent">
                 {older && <Link href={`/blog/${older.slug}/`}>← {older.title}</Link>}
                 {newer && <Link href={`/blog/${newer.slug}/`}>{newer.title} →</Link>}

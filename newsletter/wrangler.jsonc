@@ -1,0 +1,44 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "scottdriggers-newsletter",
+  "main": "worker.js",
+  "account_id": "074203f30baff7f2cf732f13e8e5da58",
+  "compatibility_date": "2026-12-01",
+  // Same origin as the static site, so the form needs no CORS. Worker routes
+  // run ahead of the Pages project for these paths only.
+  "routes": [
+    { "pattern": "scottdriggers.com/newsletter/*", "zone_name": "scottdriggers.com" },
+  ],
+  "workers_dev": false,
+  "preview_urls": false,
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "newsletter",
+      "database_id": "1d54babc-0a90-4910-a292-5abac507b8ec",
+    },
+  ],
+  // Per-IP cap on subscribe attempts, so the form can't be used to spray
+  // confirmation emails at strangers.
+  "ratelimits": [
+    { "name": "SUBSCRIBE_LIMIT", "namespace_id": "4101", "simple": { "limit": 5, "period": 60 } },
+  ],
+  // Poll the feed for new posts and work through the mailing queue.
+  "triggers": { "crons": ["*/10 * * * *"] },
+  "vars": {
+    "SITE": "https://scottdriggers.com",
+    "FROM_EMAIL": "blog@scottdriggers.com",
+    "FROM_NAME": "Scott Driggers",
+    // Amazon SES. AWS_ACCESS_KEY_ID and AWS_SECRET_ACCESS_KEY are Worker
+    // secrets for the IAM user scottdriggers-newsletter, which may only
+    // send as blog@scottdriggers.com.
+    "AWS_REGION": "us-east-1",
+    // Emails sent per cron run; the rest go out on later runs. Each send is a
+    // subrequest, and the Workers Free plan allows 50 per invocation.
+    "BATCH_SIZE": "40",
+    // Only announce posts published within this many days, so a feed glitch
+    // (changed GUIDs, re-dated posts) can't re-send the archive.
+    "MAX_POST_AGE_DAYS": "14",
+  },
+  "observability": { "enabled": true },
+}
