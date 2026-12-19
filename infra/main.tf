@@ -1,10 +1,10 @@
 # Personal AWS account (219535923645, org management account) and the
 # scottdriggers.com Cloudflare zone.
 #
-# Credentials:
-#   AWS:        the personal SSO profile, AWS_PROFILE=personal (aws sso login --profile personal)
-#   Cloudflare: CLOUDFLARE_API_TOKEN from 1Password "Cloudflare Terraform scottdriggers-web"
-#               (Zone DNS Edit on scottdriggers.com, Account D1 Edit on Scotts Personal)
+# Credentials: run every command as `op run --env-file=.env.op -- terraform …`
+# (see README.md). That sets AWS_PROFILE=personal (aws sso login --profile
+# personal first) and CLOUDFLARE_API_TOKEN from the 1Password item
+# "Cloudflare Terraform scottdriggers-web".
 #
 # State is in s3://msdrigg-tfstate-219535923645 (see versions.tf). It holds the
 # newsletter IAM user's secret key.

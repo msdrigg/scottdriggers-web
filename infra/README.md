@@ -15,18 +15,38 @@ Terraform for the blog newsletter's dependencies. The Worker code is in
 
 ## Use
 
+Credentials come from two places, never from files on disk:
+
+- **AWS**: the personal SSO profile. Log in once per 12 hours.
+- **Cloudflare**: the 1Password item **Cloudflare Terraform scottdriggers-web**
+  (API Credential, field `credential`; DNS Edit on scottdriggers.com, D1 Edit
+  on Scotts Personal). `.env.op` points at it, and `op run` injects it into
+  the one command (1Password asks for Touch ID).
+
 ```sh
 aws sso login --profile personal
-export AWS_PROFILE=personal
-# 1Password item: DNS Edit on scottdriggers.com + D1 Edit on Scotts Personal
-export CLOUDFLARE_API_TOKEN="$(op read 'op://Personal/Cloudflare Terraform scottdriggers-web/credential')"
-terraform init
-terraform apply
 
-# Hand the SES key to the Worker
-cd ../newsletter
-terraform -chdir=../infra output -raw newsletter_aws_access_key_id | npx wrangler secret put AWS_ACCESS_KEY_ID
-terraform -chdir=../infra output -raw newsletter_aws_secret_access_key | npx wrangler secret put AWS_SECRET_ACCESS_KEY
+cd infra
+op run --env-file=.env.op -- terraform init
+op run --env-file=.env.op -- terraform plan
+op run --env-file=.env.op -- terraform apply
+```
+
+Without `op run`, export the same values by hand:
+
+```sh
+export AWS_PROFILE=personal
+export CLOUDFLARE_API_TOKEN="$(op read 'op://Personal/Cloudflare Terraform scottdriggers-web/credential')"
+terraform apply
+```
+
+After the first apply, or whenever the IAM key is replaced, hand the SES key
+to the Worker:
+
+```sh
+cd newsletter
+op run --env-file=../infra/.env.op -- terraform -chdir=../infra output -raw newsletter_aws_access_key_id | npx wrangler secret put AWS_ACCESS_KEY_ID
+op run --env-file=../infra/.env.op -- terraform -chdir=../infra output -raw newsletter_aws_secret_access_key | npx wrangler secret put AWS_SECRET_ACCESS_KEY
 ```
 
 ## Delete or move off
