@@ -103,7 +103,7 @@ export default function StickerForm() {
                         disabled={busy}
                         autoComplete="off"
                         spellCheck={false}
-                        placeholder="https://link.chess.com/play/…"
+                        placeholder="https://www.chess.com/member/…"
                         onChange={reset}
                         aria-describedby="sticker-status"
                     />
