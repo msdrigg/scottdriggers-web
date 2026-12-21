@@ -48,7 +48,7 @@ export default async function Article(props: Props) {
             <header className="intro">
                 {post.draft && (
                     <div className="banner">
-                        Draft · Only visible in development
+                        Draft
                     </div>
                 )}
                 <div className="meta">

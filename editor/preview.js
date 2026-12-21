@@ -100,6 +100,23 @@ function handlers(files) {
   };
 }
 
+// Mirror scripts/markdown.cjs: tag callout blockquotes by kind.
+function callouts(node) {
+  if (node.type === "blockquote") {
+    const title = node.children[0];
+    const strong = title?.children?.[0];
+    const first = strong?.type === "strong" && strong.children[0];
+    const match =
+      first?.type === "text" && /^callout:(info|warning|note):/.exec(first.value);
+    if (match) {
+      first.value = first.value.slice(match[0].length);
+      node.data = { hProperties: { className: ["callout", "callout-" + match[1]] } };
+      title.data = { hProperties: { className: ["callout-title"] } };
+    }
+  }
+  node.children?.forEach(callouts);
+}
+
 function prepare(node, resolve) {
   if (node.type === "element") {
     const props = node.properties;
@@ -129,8 +146,10 @@ export function render(body, resolve, isMdx) {
   body = body.replace(
     /^:::(info|warning|note)[ \t]*(.*)\r?\n([\s\S]*?)^:::[ \t]*$/gm,
     (_, kind, title, content) =>
-      "> **" +
-      (title || kind) +
+      "> **callout:" +
+      kind +
+      ":" +
+      (title.trim() || kind[0].toUpperCase() + kind.slice(1)) +
       "**\n>\n" +
       content.replace(/\r?\n$/, "").replace(/^/gm, "> "),
   );
@@ -146,6 +165,7 @@ export function render(body, resolve, isMdx) {
       " · Showing Markdown";
     tree = fromMarkdown(body, markdown);
   }
+  callouts(tree);
   const html = toHast(tree, {
     handlers: handlers(imageImports(tree)),
     allowDangerousHtml: false,

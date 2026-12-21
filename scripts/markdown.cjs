@@ -3,6 +3,8 @@ const fs = require("node:fs");
 const matter = require("gray-matter");
 const { postFolder } = require("../src/lib/post-folder.cjs");
 
+const CALLOUT = /^callout:(info|warning|note):/;
+
 // Compile local posts as server components. Only explicitly interactive imports
 // cross the client boundary.
 module.exports = async function (source) {
@@ -77,6 +79,19 @@ module.exports = async function (source) {
             node.name = "ResponsiveImage";
             src.value = mediaUrl(url);
         });
+        // Callouts arrive as blockquotes whose title starts with a marker.
+        visit(tree, "blockquote", (node) => {
+            const title = node.children[0];
+            const strong = title?.children?.[0];
+            const first = strong?.type === "strong" && strong.children[0];
+            const match = first?.type === "text" && first.value.match(CALLOUT);
+            if (!match) return;
+            first.value = first.value.slice(match[0].length);
+            node.data = {
+                hProperties: { className: ["callout", "callout-" + match[1]] },
+            };
+            title.data = { hProperties: { className: ["callout-title"] } };
+        });
         visit(tree, "link", (node) => {
             const match = node.url.match(
                 /^\/blog\/([\w-]+)\/index\.mdx?(#.*)?$/,
@@ -96,7 +111,8 @@ module.exports = async function (source) {
         /^:::(info|warning|note)[ \t]*(.*)\r?\n([\s\S]*?)^:::[ \t]*$/gm,
         (_, kind, title, text) =>
             "> **" +
-            (title || kind) +
+            `callout:${kind}:` +
+            (title.trim() || kind[0].toUpperCase() + kind.slice(1)) +
             "**\n>\n" +
             text.trim().replace(/^/gm, "> "),
     );
