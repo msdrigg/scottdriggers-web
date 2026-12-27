@@ -24,7 +24,7 @@ const roam = {
     name: "Roam",
     repo: "roam",
     icon: "roam",
-    website: "/roam/",
+    website: "https://scottdriggers.com/roam/",
     subtitle: "A remote for Roku and Apple TV",
     summary: "60,000 downloads",
     stars: 51,
