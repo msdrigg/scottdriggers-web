@@ -101,6 +101,9 @@ footer,
     font-size: 19px;
     gap: 12px;
 }
+.brand picture {
+    display: block;
+}
 .brand img,
 .portrait {
     border-radius: 50%;
@@ -916,6 +919,7 @@ article {
     }
 }
 @media (max-width: 390px) {
+    .brand picture,
     .brand img {
         display: none;
     }
