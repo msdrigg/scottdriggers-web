@@ -307,8 +307,6 @@ time,
     margin: 0 0 26px;
 }
 article {
-    max-width: 728px;
-    margin: auto;
     overflow-wrap: anywhere;
 }
 .intro {
@@ -700,9 +698,6 @@ article {
         max-width: none;
         background: white;
         color: black;
-    }
-    article {
-        max-width: none;
     }
 }
 .frontmatter {

@@ -2,7 +2,7 @@ import type { ComponentProps } from "react";
 import { imageFormats, responsiveImages } from "@/lib/responsive-images";
 
 const articleSizes =
-    "(max-width: 740px) calc(100vw - 44px), min(728px, 100vw - 64px)";
+    "(max-width: 740px) calc(100vw - 44px), min(886px, 100vw - 64px)";
 
 type Props = ComponentProps<"img"> & { src: string };
 

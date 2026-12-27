@@ -22,7 +22,7 @@ export function Cover({
     const widths = thumbnail ? thumbnailWidths : headerWidths;
     const sizes = thumbnail
         ? thumbnailSizes
-        : "(max-width: 740px) calc(100vw - 44px), min(728px, 100vw - 64px)";
+        : "(max-width: 740px) calc(100vw - 44px), min(886px, 100vw - 64px)";
     const srcSet = (format: (typeof formats)[number]) =>
         widths
             .map(

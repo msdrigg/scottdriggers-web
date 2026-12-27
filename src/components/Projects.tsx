@@ -197,7 +197,7 @@ export function ProjectList({ items }: { items: Project[] }) {
                             <p>{description}</p>
                             <div className="projectLinks">
                                 {project.website && (
-                                    <a href={project.website}>Website and support →</a>
+                                    <a href={project.website}>Home Page ↗</a>
                                 )}
                                 <a
                                     href={url}
