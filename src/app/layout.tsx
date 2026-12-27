@@ -1,5 +1,4 @@
 import Link from "next/link";
-import Script from "next/script";
 import ResponsiveImage from "@/components/ResponsiveImage";
 import type { Metadata } from "next";
 import { site } from "@/lib/posts";
@@ -23,13 +22,6 @@ export default function Layout({ children }: { children: React.ReactNode }) {
   return (
     <html lang="en">
       <body>
-        {process.env.NODE_ENV === "production" && (
-          <Script
-            strategy="lazyOnload"
-            data-domain="site.msd3.io"
-            src="https://plaus-alytics.msd3.io/js/index.js"
-          />
-        )}
         <header className="mast">
           <Link className="brand" href="/">
             <ResponsiveImage
