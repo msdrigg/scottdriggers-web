@@ -12,6 +12,7 @@ type Project = {
     private?: boolean;
     post?: string;
     tag?: string;
+    website?: string;
     reportUrl?: string;
     demo?: boolean;
     link?: [string, string];
@@ -23,6 +24,7 @@ const roam = {
     name: "Roam",
     repo: "roam",
     icon: "roam",
+    website: "/roam/",
     subtitle: "A remote for Roku and Apple TV",
     summary: "60,000 downloads",
     stars: 51,
@@ -48,7 +50,10 @@ const rayTracing = {
     link: ["Research archive", "https://doi.org/10.5281/zenodo.4734289"],
 } satisfies Project;
 
-export const highlights = [roam, rayTracing];
+export const highlights = [
+    { ...roam, href: roam.website },
+    { ...rayTracing, href: `/projects/#${rayTracing.repo}` },
+];
 
 export const current: Project[] = [
     roam,
@@ -174,7 +179,7 @@ export function ProjectList({ items }: { items: Project[] }) {
                     <li key={repo} id={repo.split("/").pop()}>
                         <div>
                             <h3>
-                                <a href={url}>{name}</a>
+                                <a href={project.website ?? url}>{name}</a>
                             </h3>
                             {(summary || stars) && (
                                 <div className="projectMetrics">
@@ -191,6 +196,9 @@ export function ProjectList({ items }: { items: Project[] }) {
                             )}
                             <p>{description}</p>
                             <div className="projectLinks">
+                                {project.website && (
+                                    <a href={project.website}>Website and support →</a>
+                                )}
                                 <a
                                     href={url}
                                     aria-label={`${name} on GitHub${project.private ? " (private)" : ""}`}

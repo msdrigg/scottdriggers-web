@@ -41,8 +41,8 @@ export default function Home() {
                 </div>
                 <div className="highlights">
                     {highlights.map(
-                        ({ repo, name, icon, summary, stars, subtitle }) => (
-                            <Link key={repo} href={`/projects/#${repo}`}>
+                        ({ repo, name, icon, summary, stars, subtitle, href }) => (
+                            <a key={repo} href={href}>
                                 <img
                                     src={`/img/${icon}-128.webp`}
                                     width={60}
@@ -57,7 +57,7 @@ export default function Home() {
                                         <Stars count={stars} />
                                     </div>
                                 </div>
-                            </Link>
+                            </a>
                         ),
                     )}
                 </div>
