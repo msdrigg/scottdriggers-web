@@ -37,6 +37,9 @@
     font-size: 15px;
 }
 .languages summary {
+    display: flex;
+    align-items: center;
+    gap: 6px;
     cursor: pointer;
     list-style: none;
 }
@@ -45,9 +48,7 @@
 }
 .languages summary::after {
     content: "";
-    display: inline-block;
-    margin-inline-start: 8px;
-    vertical-align: middle;
+    margin-inline-start: 2px;
     border: 5px solid transparent;
     border-top-color: currentColor;
     border-bottom: 0;
