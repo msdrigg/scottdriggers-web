@@ -1,6 +1,7 @@
 import type { ReactNode } from "react";
 import Link from "next/link";
 import ResponsiveImage from "@/components/ResponsiveImage";
+import Dropdown from "@/components/roam/Dropdown";
 import RoamLinks from "@/components/roam/RoamLinks";
 import {
     direction,
@@ -39,7 +40,7 @@ export default async function RoamLayout({ children, params }: Props) {
                         />
                         Roam
                     </Link>
-                    <details className="languages">
+                    <Dropdown className="languages">
                         <summary aria-label={text.languages}>
                             <svg
                                 viewBox="0 0 24 24"
@@ -68,7 +69,7 @@ export default async function RoamLayout({ children, params }: Props) {
                                 </li>
                             ))}
                         </ul>
-                    </details>
+                    </Dropdown>
                 </header>
                 <main id="content">
                     {path && (
