@@ -13,7 +13,7 @@ export default async function ResponsiveImage({
     ...props
 }: Props) {
     const { images } = await responsiveImages();
-    const local = src.startsWith("/media/") || src.startsWith("/img/");
+    const local = /^\/(media|img|roam\/img)\//.test(src);
     const info = local && images.get(decodeURIComponent(src.split("#")[0]));
     if (!info || props.srcSet)
         return <img src={src} sizes={sizes} loading={loading} {...props} />;

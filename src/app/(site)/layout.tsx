@@ -2,7 +2,7 @@ import Link from "next/link";
 import ResponsiveImage from "@/components/ResponsiveImage";
 import type { Metadata } from "next";
 import { site } from "@/lib/posts";
-import "./site.css";
+import "../site.css";
 
 export const metadata: Metadata = {
   metadataBase: new URL(site),

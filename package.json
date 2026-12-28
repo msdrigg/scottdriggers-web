@@ -3,8 +3,8 @@
     "version": "0.0.0",
     "private": true,
     "scripts": {
-        "dev": "next dev --webpack",
-        "build": "next build --webpack && node scripts/check-export.mjs",
+        "dev": "node scripts/fetch-roam.mjs && next dev --webpack",
+        "build": "node scripts/fetch-roam.mjs && next build --webpack && node scripts/check-export.mjs",
         "start": "node scripts/serve.mjs",
         "serve": "node scripts/serve.mjs",
         "typecheck": "tsc --noEmit",

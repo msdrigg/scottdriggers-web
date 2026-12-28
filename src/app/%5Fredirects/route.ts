@@ -12,6 +12,7 @@ export function GET() {
             `/blog/${shortUrl}/ ${target} 301`,
         ];
     });
+    rules.push("/roam/sitemap.xml /sitemap.xml 301");
     const repo = "https://github.com/msdrigg/swift-appclipcode";
     rules.push(`/appclipcode ${repo} 301`, `/appclipcode/ ${repo} 301`);
     return new Response(rules.join("\n") + "\n");

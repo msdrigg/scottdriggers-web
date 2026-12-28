@@ -3,6 +3,8 @@
 /.docusaurus
 /.next
 /out
+/.roam
+/.roam.next
 next-env.d.ts
 *.tsbuildinfo
 .DS_Store

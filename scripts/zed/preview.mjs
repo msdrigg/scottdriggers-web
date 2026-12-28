@@ -3,6 +3,7 @@ import { createHash } from "node:crypto";
 import { existsSync, mkdirSync, statSync } from "node:fs";
 import { createInterface } from "node:readline";
 import { fileURLToPath } from "node:url";
+import "../fetch-roam.mjs";
 
 const root = fileURLToPath(new URL("../../", import.meta.url)).replace(
     /\/$/,

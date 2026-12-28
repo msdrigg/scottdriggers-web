@@ -38,7 +38,7 @@ export async function generateMetadata(props: Props) {
 export default async function Article(props: Props) {
     const post = await findPost(props);
     const { default: Content } = await import(
-        /* webpackInclude: /\/index\.mdx?$/ */ `../../../../blog/${post.folder}/${post.filename}`
+        /* webpackInclude: /\/index\.mdx?$/ */ `../../../../../blog/${post.folder}/${post.filename}`
     );
     const index = posts.indexOf(post);
     const older = posts[index + 1],

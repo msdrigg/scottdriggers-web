@@ -1,0 +1,421 @@
+/* Loaded after site.css, which supplies the shared page, prose and header. */
+:root {
+    --paper: #151420;
+    --ink: #efedf7;
+    --soft: #b5b1c8;
+    --line: #383549;
+    --blue: #c1aaff;
+    --wash: #222032;
+    --ifm-background-surface-color: var(--wash);
+}
+.roam main {
+    padding: 36px 0 56px;
+}
+.roam main:has(.back-link, .overview) {
+    padding-top: 12px;
+}
+.roam .brand {
+    gap: 8px;
+}
+.roam .brand img {
+    border-radius: 20%;
+}
+.skip {
+    position: absolute;
+    inset-inline-start: 0;
+    top: -100px;
+    z-index: 2;
+    padding: 8px 16px;
+    background: var(--wash);
+}
+.skip:focus {
+    top: 0;
+}
+
+.languages {
+    position: relative;
+    font-size: 15px;
+}
+.languages summary {
+    cursor: pointer;
+    list-style: none;
+}
+.languages summary::-webkit-details-marker {
+    display: none;
+}
+.languages summary::after {
+    content: "";
+    display: inline-block;
+    margin-inline-start: 8px;
+    vertical-align: middle;
+    border: 5px solid transparent;
+    border-top-color: currentColor;
+    border-bottom: 0;
+}
+.languages ul {
+    position: absolute;
+    inset-inline-end: 0;
+    top: calc(100% + 8px);
+    z-index: 1;
+    width: max-content;
+    max-height: 70vh;
+    overflow-y: auto;
+    padding: 8px;
+    border: 1px solid var(--line);
+    border-radius: 8px;
+    background: var(--wash);
+}
+.languages li a {
+    display: block;
+    padding: 6px 12px;
+    border-radius: 4px;
+}
+.languages [aria-current] {
+    color: var(--blue);
+    background: var(--paper);
+}
+
+.roam footer {
+    flex-wrap: wrap;
+    gap: 12px 24px;
+}
+.roam footer nav,
+.overview-links {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 12px 24px;
+}
+.roam :is(footer, .overview-links) a {
+    white-space: nowrap;
+}
+.roam footer .avatar {
+    border-radius: 50%;
+}
+.store-icon {
+    border-radius: 4px;
+}
+
+.back-link {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    min-height: 44px;
+    margin-bottom: 10px;
+    padding-inline-start: 2px;
+    color: var(--blue);
+}
+.back-link::before {
+    content: "";
+    width: 9px;
+    height: 9px;
+    border-block-start: 2px solid;
+    border-inline-start: 2px solid;
+    transform: rotate(-45deg);
+}
+[dir="rtl"] .back-link::before {
+    transform: rotate(45deg);
+}
+
+.roam .prose {
+    font-size: 16px;
+    line-height: 1.6;
+}
+.roam .prose :where(ul, ol) {
+    padding: 0;
+    padding-inline-start: 1.6em;
+}
+.roam .prose > h1:first-child {
+    margin-top: 0;
+}
+.roam .prose h2 {
+    margin: 40px 0 16px;
+}
+
+.overview {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 6px 24px;
+    padding-top: 10px;
+}
+.roam .prose:has(.overview) :is(h1, h2) {
+    font-family: inherit;
+    font-weight: 500;
+    letter-spacing: -0.02em;
+}
+.roam .prose:has(.overview) h2 {
+    font-size: 24px;
+}
+.roam .prose .overview h1 {
+    margin: 0;
+    font-size: clamp(25px, 4vw, 32px);
+}
+.roam .prose .overview p {
+    margin: 6px 0 0;
+    color: var(--soft);
+}
+.overview-links a {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding-block: 10px;
+}
+.overview-links a::after {
+    content: "↗";
+}
+.roam .prose :is(.overview, .support) a {
+    text-decoration: none;
+}
+.roam .prose :is(.overview, .support) a:hover {
+    text-decoration: underline;
+}
+.overview .responsive {
+    display: block;
+    width: 100%;
+    margin-top: 12px;
+}
+.roam .overview .overview-preview {
+    width: min(100%, 580px);
+    height: auto;
+    margin-inline: auto;
+}
+.roam .prose .support h2 {
+    margin-top: 16px;
+}
+.roam .prose .support ul {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    column-gap: 40px;
+    padding: 0;
+    list-style: none;
+}
+.support li {
+    border-top: 1px solid var(--line);
+}
+.support a {
+    display: flex;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 13px 0;
+}
+.support a::after {
+    content: "→";
+}
+[dir="rtl"] .support a::after {
+    content: "←";
+}
+.tips {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+    gap: 1rem;
+    margin: 2rem 0;
+}
+.roam .tips a {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    padding: 1.5rem 1rem;
+    border: 1px solid var(--line);
+    border-radius: 12px;
+    background: var(--wash);
+    color: inherit;
+    text-align: center;
+    text-decoration: none;
+}
+.roam .tips a:hover {
+    border-color: var(--blue);
+}
+.tip-emoji {
+    font-size: 2.5rem;
+    line-height: 1;
+}
+.tips strong {
+    margin-top: 0.75rem;
+    font-size: 1.1rem;
+}
+.tip-price {
+    margin-top: 0.25rem;
+    color: var(--blue);
+    font-size: 1.5rem;
+    font-weight: 700;
+}
+.roam .prose :is(#features, #common-issues) + ul {
+    padding: 0;
+    list-style: none;
+    font-weight: 600;
+}
+.roam .prose :is(#features, #common-issues) + ul > li {
+    margin-top: 24px;
+}
+.roam .prose :is(#features, #common-issues) + ul ul {
+    margin-top: 8px;
+    color: var(--soft);
+    font-weight: 400;
+    list-style: disc;
+}
+
+.guide-step {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 42%);
+    align-items: center;
+    gap: 36px;
+    padding-block: 28px;
+    border-bottom: 1px solid var(--line);
+}
+
+.roam .prose .guide-step h2 {
+    margin-top: 0;
+    font-size: 28px;
+}
+
+.guide-step > div > :last-child,
+.network-example dl {
+    margin-bottom: 0;
+}
+
+.guide-shot,
+.network-example {
+    width: 100%;
+    margin: 0;
+    border-radius: 14px;
+    outline: 1px solid var(--line);
+}
+
+.network-example {
+    padding: 20px;
+    background: linear-gradient(120deg, #48276c, #2b1d48);
+    font-size: 15px;
+}
+
+.network-example figcaption {
+    padding-inline: 10px;
+    margin-bottom: 10px;
+    font-weight: 600;
+}
+
+.network-example dl > div {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    gap: 0 12px;
+    padding: 8px 10px;
+}
+
+.network-example dl > div:first-child {
+    background: #eee7ff;
+    color: #241433;
+    border-radius: 6px;
+}
+
+.network-example dd {
+    margin: 0;
+    font-variant-numeric: tabular-nums;
+}
+
+.guide-shot {
+    position: relative;
+    overflow: hidden;
+    background: black;
+}
+
+.guide-shot img {
+    display: block;
+    width: 100%;
+    height: auto;
+}
+
+/* Keep the highlights aligned to the controls in the iPhone preview. */
+.guide-shot--settings {
+    aspect-ratio: 1.87;
+}
+
+.guide-shot--add {
+    aspect-ratio: 1.37;
+}
+
+.guide-shot--behavior {
+    aspect-ratio: 1.55;
+}
+
+.guide-shot--behavior img {
+    width: 116%;
+    max-width: none;
+    margin-top: -59%;
+}
+
+.guide-shot--settings::after,
+.guide-shot--add::after,
+.guide-shot--behavior::after {
+    content: "";
+    position: absolute;
+    border: 2px solid var(--blue);
+    border-radius: 999px;
+}
+
+.guide-shot--settings::after {
+    width: 13%;
+    aspect-ratio: 1;
+    inset-inline-start: 83%;
+    top: 65.5%;
+}
+
+.guide-shot--add::after {
+    inset-inline: 3.6% 17.5%;
+    top: 76.5%;
+    height: 17.5%;
+}
+
+.guide-shot--behavior::after {
+    inset-inline: 6% 6%;
+    top: 45.5%;
+    height: 28%;
+    border-radius: 12px;
+}
+
+.guide-shot--touchpad {
+    aspect-ratio: 16 / 21;
+    max-width: 288px;
+    justify-self: center;
+}
+
+.guide-shot--touchpad img {
+    width: 129%;
+    max-width: none;
+    margin-top: -23%;
+    margin-inline-start: -3%;
+}
+
+@media (max-width: 740px) {
+    .guide-step {
+        grid-template-columns: 1fr;
+        gap: 20px;
+        padding-block: 24px;
+    }
+
+    .guide-shot,
+    .network-example {
+        justify-self: center;
+        max-width: 380px;
+    }
+
+    .guide-shot--touchpad {
+        max-width: 260px;
+    }
+}
+
+@media (max-width: 740px) {
+    .roam main {
+        padding: 8px 0 32px;
+    }
+    .roam .prose .support ul {
+        grid-template-columns: 1fr;
+    }
+}
+@media (max-width: 520px) {
+    .roam footer nav {
+        display: grid;
+        grid-template-columns: auto auto;
+    }
+}

@@ -1,0 +1,4 @@
+/_next/static/*
+  Cache-Control: public, max-age=31536000, immutable
+/roam/img/*
+  Cache-Control: public, max-age=14400, must-revalidate

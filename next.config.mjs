@@ -7,7 +7,7 @@ export default {
     images: { unoptimized: true },
     devIndicators: false,
     agentRules: false,
-    experimental: { agentUpgrade: false },
+    experimental: { agentUpgrade: false, globalNotFound: true },
     webpack(config, { isServer, webpack, dev, defaultLoaders }) {
         config.module.rules.push({
             test: /\.mdx?$/,
